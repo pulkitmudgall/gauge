@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gauge: running a category from lead to revenue</title>
+<meta name="claude:search" content="A portfolio case study of Gauge, an operations tool for running a business category end to end: lead sources, a staged funnel, the team that works it, call rules and targets. Visitors switch between two sample categories and click through the overview, cadence, pipeline and team-member workspace, then read how it was built on free infrastructure. Deep cobalt hero with a browser-framed live demo, icon cards, a five-step model strip and an architecture diagram.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: confident product case study, precise like a datasheet, easy to scan in 30 seconds
+   IDEA: the spec sheet of an instrument (a "gauge") that reads a whole category at a glance
+   PICTURE: the working dashboard, framed like a browser window, rising out of the hero
+   COLOUR and TYPE: deep cobalt hero, white page, pale cobalt zones, one green for "on track"; Space Grotesk + Inter
+   LAYOUT: sticky menu, hero, demo overlapping hero, model strip, capability cards, build, decisions, footer */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf5);--mut:light-dark(#596075,#9aa3bb);--co:#1240e0;--deep:#0a2a9e;--zone:light-dark(#eef2ff,#121831);--line:light-dark(#d9def0,#232b4a);--card:light-dark(#fff,#0f1426);--ok:light-dark(#0f8a4a,#4fd08a);--warn:light-dark(#a86400,#f0b44a);--bad:light-dark(#c62a2a,#ff7a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,3.6vw,40px)}h3{font-size:18px}
+.band{padding:clamp(40px,6vw,88px) max(5vw,16px)}.wrap{max-width:1180px;margin:0 auto}
+.num{font-variant-numeric:tabular-nums}.small{font-size:13px;color:var(--mut)}.lede{max-width:62ch;color:var(--mut);margin:12px 0 0;font-size:17px}
+.scroll{overflow-x:auto}html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--deep) 92%,transparent);backdrop-filter:blur(8px);color:#fff}
+.nav .wrap{display:flex;align-items:center;gap:18px;padding:0 max(5vw,16px);max-width:none;height:60px}
+.brand{display:flex;align-items:center;gap:8px;font:700 18px "Space Grotesk",sans-serif;color:#fff;text-decoration:none;flex:none}
+.links{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.links a{flex:none;color:#dfe6ff;text-decoration:none;font-size:14px;font-weight:500;padding:10px 12px;border-radius:6px}
+.links a:hover,.links a:focus-visible{background:#ffffff1f;color:#fff;outline:none}
+@media(max-width:520px){.brand span{display:none}.links{gap:0}.links a{padding:10px 7px;font-size:13px}}
+@media(max-width:430px){.brand{font-size:0;gap:0}}
+</style>
+<nav class="nav" aria-label="Sections"><div class="wrap">
+  <a class="brand" href="#top"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/><path d="M4 16a9 9 0 0 1 18 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M13 16l5-6" stroke="#7CF0B0" stroke-width="2.4" stroke-linecap="round"/><circle cx="13" cy="16" r="2.2" fill="#fff"/></svg>Gauge<span style="font-weight:500;opacity:.7;font-size:14px">&nbsp;· case study</span></a>
+  <div class="links"><a href="#demo">Demo</a><a href="#how">How it works</a><a href="#build">Build</a><a href="#decisions">Decisions</a></div>
+</div></nav>
+
+<style>
+.hero{background:radial-gradient(120% 90% at 85% 0%,#2a5cff 0%,transparent 55%),linear-gradient(160deg,var(--deep),#061a66);color:#fff;padding-bottom:clamp(150px,18vw,220px);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff0d 1px,transparent 1px),linear-gradient(90deg,#ffffff0d 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(#000,transparent 85%)}
+.hero .wrap{position:relative}
+.tag{display:inline-block;font-size:13px;color:#cfe0ff;border:1px solid #ffffff33;border-radius:99px;padding:4px 12px;margin-bottom:18px}
+.hero h1{font-size:clamp(36px,5.6vw,58px);max-width:17ch;letter-spacing:-.01em}
+.hero h1 em{font-style:normal;color:#7CF0B0}
+.hero p{max-width:58ch;font-size:18px;margin:16px 0 0;color:#dfe6ff}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:8px;font-weight:600;text-decoration:none;font-size:15px}
+.btn.pri{background:#fff;color:var(--deep)}.btn.sec{color:#fff;border:1px solid #ffffff55}
+.btn:focus-visible{outline:2px solid #7CF0B0;outline-offset:2px}
+.specs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:40px}
+.specs div{background:#ffffff12;border:1px solid #ffffff22;border-radius:10px;padding:14px}
+.specs strong{display:block;font:700 clamp(22px,2.6vw,30px)/1 "Space Grotesk",sans-serif}
+.specs span{display:block;margin-top:6px;font-size:13px;color:#c9d4ff;line-height:1.35}
+@media(max-width:860px){.specs{grid-template-columns:repeat(2,minmax(0,1fr))}.specs div:last-child{grid-column:1/-1}}
+</style>
+<header class="hero band" id="top"><div class="wrap">
+  <span class="tag">Built by Pulkit Mudgal · Next.js · TypeScript · Postgres · live since Nov 2026</span>
+  <h1>One screen to run a category, <em>from first lead to revenue</em></h1>
+  <p>Gauge brings a category's leads, funnel and team into one place. It tells each person who to work next, and tells leadership whether the goal will be hit.</p>
+  <div class="cta"><a class="btn pri" href="#demo">Try the live demo ↓</a><a class="btn sec" href="#how">How it works</a></div>
+  <div class="specs num">
+    <div><strong>18,000+</strong><span>leads tracked across 2 categories</span></div>
+    <div><strong>3</strong><span>source systems synced hourly</span></div>
+    <div><strong>~0.5 s</strong><span>page loads, down from several seconds</span></div>
+    <div><strong>1 switch</strong><span>to add or remove a category</span></div>
+    <div><strong>$0</strong><span>hosting, all on free tiers</span></div>
+  </div>
+</div></header>
+
+<style>
+.demo{margin-top:clamp(-200px,-15vw,-130px);position:relative;padding-top:0}
+.frame{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 30px 70px -30px #061a6699,0 2px 0 #ffffff10 inset}
+.chrome{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--zone)}
+.dots{display:flex;gap:6px;flex:none}.dots i{width:11px;height:11px;border-radius:50%;background:var(--line)}
+.url{flex:1;font-size:13px;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:360px}
+.live{font-size:12px;color:var(--ok);display:flex;align-items:center;gap:6px;flex:none}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.bar1{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.seg{display:flex;gap:2px;background:var(--zone);padding:3px;border-radius:8px;overflow-x:auto;scrollbar-width:none}
+.seg button{flex:none;font:500 14px Inter,sans-serif;min-height:40px;padding:0 14px;border:0;border-radius:6px;background:none;color:var(--mut);cursor:pointer;white-space:nowrap}
+.seg button[aria-selected=true],.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0b0d1222;font-weight:600}
+.seg button:focus-visible{outline:2px solid var(--co);outline-offset:1px}
+.cat .lbl{font-size:13px;color:var(--mut);margin-right:6px;align-self:center;padding-left:6px}
+.main{padding:20px 18px 22px;min-height:520px}
+.verdict{display:flex;gap:10px;align-items:start;padding:12px 14px;border-radius:8px;background:var(--zone);font-size:15px;margin:12px 0 16px}
+.verdict svg{flex:none;margin-top:2px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--card)}
+.kpi .v{font:600 28px "Space Grotesk",sans-serif;margin-top:2px}
+.kpi .l{font-size:13px;color:var(--mut)}
+.pbar{height:6px;background:var(--zone);border-radius:3px;margin:8px 0 4px;position:relative;overflow:hidden}
+.pbar i{position:absolute;inset:0 auto 0 0;border-radius:3px}
+.kpi svg{width:100%;height:30px;display:block;margin-top:6px}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--card)}
+.card h4{margin:0 0 12px;font:600 15px Inter,sans-serif}
+.fun{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:7px 10px;align-items:center;font-size:13px}
+.fun .b{display:block;height:18px;background:linear-gradient(90deg,var(--co),#4a7bff);border-radius:3px}
+.fun .r{text-align:right}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--mut);font-size:13px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px;background:var(--zone);white-space:nowrap}
+.p0{background:#c62a2a1f;color:var(--bad)}.p1{background:#a864001f;color:var(--warn)}.ok{color:var(--ok)}.late{color:var(--bad)}.due{color:var(--warn)}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.step{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--card)}
+.step .v{font:600 24px "Space Grotesk",sans-serif}
+.step .o{font-size:12px;color:var(--mut)}
+.foot{font-size:13px;color:var(--mut);margin:14px 4px 0}
+.demo{padding-bottom:clamp(24px,3vw,40px)}
+@media(max-width:560px){#tabs{display:grid;grid-template-columns:1fr 1fr;width:100%}.cat{width:100%}.cat button{flex:1}}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:repeat(2,minmax(0,1fr))}.url{display:none}.chrome{justify-content:space-between}}
+</style>
+<section class="demo band" id="demo"><div class="wrap">
+  <div class="frame">
+    <div class="chrome"><div class="dots"><i></i><i></i><i></i></div><div class="url">gauge · sample workspace</div><span class="live">Sample data</span></div>
+    <div class="bar1">
+      <div class="seg" role="tablist" id="tabs" aria-label="Demo views"></div>
+      <div class="seg cat" id="cats" role="group" aria-label="Category"><span class="lbl">Category</span></div>
+    </div>
+    <div class="main" id="main" role="tabpanel" aria-live="polite"></div>
+  </div>
+  <p class="foot">Every name and number in the demo is made up; the production tool runs on company data behind a sign-in. Stages and roles are shown in general terms. The first deployment ran two education programmes, from registration through application, interview and offer to deposit paid.</p>
+</div></section>
+
+<style>
+.flowstrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:30px;counter-reset:s}
+.fs{position:relative;background:var(--zone);border-radius:12px;padding:18px 16px}
+.fs:not(:last-child)::after{content:"";position:absolute;right:-12px;top:50%;width:12px;height:2px;background:var(--co)}
+.fs b{display:block;font:600 18px "Space Grotesk",sans-serif;color:var(--co)}
+.fs p{margin:6px 0 0;font-size:14px;color:var(--mut)}
+.caps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:40px}
+.cap{border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--card);transition:transform .2s,box-shadow .2s}
+.cap:hover{transform:translateY(-2px);box-shadow:0 14px 30px -18px #1240e066}
+.ic{width:40px;height:40px;border-radius:10px;background:var(--zone);display:grid;place-items:center;margin-bottom:14px}
+.cap p{margin:6px 0 0;color:var(--mut);font-size:15px}
+@media(max-width:860px){.flowstrip{grid-template-columns:minmax(0,1fr)}.fs:not(:last-child)::after{right:auto;left:24px;top:auto;bottom:-12px;width:2px;height:12px}.caps{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:600px) and (max-width:860px){.caps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band" id="how"><div class="wrap">
+  <h2>How it works</h2>
+  <p class="lede">Gauge breaks a category into five parts. Any business that sells through a team working a funnel fits the same model: B2B sales, insurance, real estate, financial services or education.</p>
+  <div class="flowstrip">
+    <div class="fs"><b>Sources</b><p>Channel, campaign, country, income band, events</p></div>
+    <div class="fs"><b>Stages</b><p>The funnel, mapped from the CRM and the later-step system</p></div>
+    <div class="fs"><b>Owners</b><p>Who is responsible at each stage, and where handover happens</p></div>
+    <div class="fs"><b>Rules</b><p>Cadence, deadlines, P0–P3 priority, editable by admins</p></div>
+    <div class="fs"><b>Goal</b><p>One target, worked back into monthly targets per stage</p></div>
+  </div>
+  <div class="caps" id="caps"></div>
+</div></section>
+
+<style>
+.buildsec{background:var(--zone)}
+.fig{position:relative;min-height:320px;margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.three div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+.three p{margin:6px 0 0;color:var(--mut);font-size:15px}
+@media(max-width:860px){.three{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="buildsec band" id="build"><div class="wrap">
+  <h2>How it is built</h2>
+  <p class="lede">The app and its Postgres database sit in the same region on free plans. A scheduled job pulls from the three source systems every hour, and results stay cached until new data lands.</p>
+  <div class="fig" aria-label="Architecture: CRM, phone system and application platform feed an hourly sync into Postgres, which serves the web app"><svg id="archsvg" role="img"></svg></div>
+  <div class="three">
+    <div><h3>Hourly sync, no paid scheduler</h3><p>A cron job inside the database calls a secret-protected sync endpoint every hour, with a GitHub Action as backup. Large backfills run in date chunks so no run times out.</p></div>
+    <div><h3>Moved hosts twice, lost nothing</h3><p>A database ran out of free compute, and later a host hit its CPU cap. Each time I moved the app the same day and fixed the lock and connection-pool problems along the way. No data was lost.</p></div>
+    <div><h3>Fast and within quota</h3><p>Putting app and database in one region cut load times to about half a second. A storage meter pauses the second category's sync at 80% of quota and resumes it on its own.</p></div>
+  </div>
+</div></section>
+
+<style>
+.dec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:28px}
+.dec div{border-left:3px solid var(--co);padding:4px 0 4px 18px}
+.dec p{margin:6px 0 0;color:var(--mut);font-size:15px}
+@media(max-width:760px){.dec{grid-template-columns:minmax(0,1fr)}}
+footer{background:linear-gradient(160deg,var(--deep),#061a66);color:#dfe6ff;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+footer a{color:#fff}
+</style>
+<section class="band" id="decisions"><div class="wrap">
+  <h2>Product decisions</h2>
+  <div class="dec">
+    <div><h3>Multi-category by design</h3><p>A category switch scopes every query, cache and team list. The second category went live in one release and can be turned off with one setting, with nothing deleted.</p></div>
+    <div><h3>Rules owned by the business</h3><p>Cadence, deadlines, priority markets and handovers live in settings. New rule sets ship behind a switch, admins can preview them privately, and rollback is one untick.</p></div>
+    <div><h3>Access with governance</h3><p>Sign-in needs admin approval. Each team member sees only their own leads, and every sign-in and download is logged. Changes to front-line screens need sign-off item by item.</p></div>
+    <div><h3>Clean data, every sync</h3><p>Internal and test leads are removed on every sync. Records are matched across systems by phone and email, and row-level security keeps the database API closed.</p></div>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <span>Gauge, designed and built by Pulkit Mudgal. Demo uses sample data.</span>
+  <a href="#top">Back to top ↑</a>
+</div></footer>
+
+<script>
+{
+const spark=(arr,col)=>{const mx=Math.max(...arr),mn=Math.min(...arr),w=100,h=30;const pts=arr.map((v,i)=>`${(i/(arr.length-1)*w).toFixed(1)},${(h-3-(v-mn)/(mx-mn||1)*(h-6)).toFixed(1)}`).join(' ');return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`};
+const rnd=(seed,n,base,amp)=>{let s=seed;return Array.from({length:n},(_,i)=>{s=(s*9301+49297)%233280;return base+amp*Math.sin(i/4)+amp*(s/233280-.5)})};
+const col={ok:'var(--ok)',warn:'var(--warn)',bad:'var(--bad)'};
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const ico=p=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1240e0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+
+const capData=[
+['<path d="M4 18a8 8 0 0 1 16 0"/><path d="M12 18l4-5"/>','Are we on track?','Leads, applications, meetings and offers against targets worked back from the goal, with pace bars and 30-day trends.'],
+['<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>','Rules become worklists','Cadence, first-call deadlines and P0–P3 priority turn into one list per person, sorted by priority and then by how overdue.'],
+['<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>','A workspace per person','Own leads only: today against targets, click-to-call, email, CRM notes, leads they couldn\'t reach, and a CSV of their list.'],
+['<path d="M3 5h18l-7 8v6l-4-2v-4z"/>','Late-funnel pipeline','Review, shortlist, meeting, offer and won, each with an owner, a deadline and a count of who has waited too long.'],
+['<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>','Where it leaks','Drop-off by stage, speed to first call, results by source and event, and a lead-quality grade built from team notes.'],
+['<path d="M10 14L21 3M15 3h6v6"/><path d="M21 14v7H3V3h7"/>','Every number clickable','Tiles, bars and table cells open the leads or calls behind them, with downloads for the roles allowed to export.']];
+document.getElementById('caps').innerHTML=capData.map(c=>`<div class="cap"><div class="ic">${ico(c[0])}</div><h3>${c[1]}</h3><p>${c[2]}</p></div>`).join('');
+
+const cats={
+a:{name:'A',goal:'40 customers by 31 Mar',verdict:'Applications and meetings are ahead of pace. Offers are behind: 6 of 9 expected by today.',vs:'warn',
+ kpis:[['New leads',2140,2600,'+6% vs last month',3],['Applications',164,150,'+11% vs last month',7],['Meetings',21,18,'+3 vs last month',11],['Offers',6,9,'−2 vs last month',5]],
+ funnel:[1000,262,171,118,71,33,11,5],
+ team:[['Arjun Mehta',94,31,'62%',3],['Sofia Reyes',71,24,'48%',2],['Daniel Okafor',58,17,'35%',1]],
+ prio:[[212,48,11,96],[930,301,122,240],[1110,520,288,190],[3380,2100,1630,410]],need:410,made:180,
+ flow:[9,41,18,14,7,22,5,88],rates:['48%','27%','31%','19%']},
+b:{name:'B',goal:'25 customers by 31 Mar',verdict:'Leads are on pace, but fewer reach an application. The leak is between step 1 and step 2.',vs:'bad',
+ kpis:[['New leads',1320,1300,'+2% vs last month',9],['Applications',58,80,'−9% vs last month',4],['Meetings',12,11,'+1 vs last month',6],['Offers',4,4,'flat vs last month',2]],
+ funnel:[1000,310,140,96,52,29,14,6],
+ team:[['Mei Tan',66,22,'57%',2],['Lucas Brandt',52,14,'41%',1],['Aisha Noor',39,12,'33%',1]],
+ prio:[[140,22,6,60],[520,160,70,150],[640,290,170,120],[1900,1180,900,260]],need:260,made:140,
+ flow:[5,19,9,6,4,11,3,41],rates:['52%','34%','36%','22%']}};
+const stages=['New lead','Step 1 done','Step 2 done','Step 3 done','Applied','Shortlisted','Met','Offer'];
+const rules=['Top income band, or applied','Steps 1–3 done, or direct lead','Priority market','Everyone else'];
+const flowN=['Awaiting review','Shortlisted, no meeting','Meeting booked','Missed meeting','Met, offer pending','Offer sent','Won (paid)','Not selected'];
+const flowO=['Lead team','Closing team','Panel','Closing team','Panel','Closing team','—','—'];
+const stat=(v,t)=>{const p=v/t;return p>=1?'ok':p>=.8?'warn':'bad'};
+const alert=c=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${col[c]}" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>`;
+
+const views={
+overview:{nav:'Overview',html:c=>`<h3>This month · Category ${c.name}</h3><p class="small" style="margin:2px 0 0">Goal: ${c.goal}</p>
+<div class="verdict">${alert(c.vs)}<span>${c.verdict}</span></div>
+<div class="kpis">${c.kpis.map(([l,v,t,d,sd])=>{const st=stat(v,t);return `<div class="kpi"><div class="l">${l}</div><div class="v num">${fmt(v)}</div><div class="pbar"><i style="width:${Math.min(v/t*100,100)}%;background:${col[st]}"></i></div><div class="small">Target ${fmt(t)} by today</div>${spark(rnd(sd,30,v/30,v/90+.4),col[st])}<div class="small" style="color:${col[st]}">${d}</div></div>`}).join('')}</div>
+<div class="two"><div class="card"><h4>Funnel per 1,000 leads</h4><div class="fun num">${c.funnel.map((v,i)=>`<span>${stages[i]}</span><span><span class="b" style="width:${Math.max(v/10,1.2)}%"></span></span><span class="r">${v}</span>`).join('')}</div></div>
+<div class="card scroll"><h4>Leaderboard · this week</h4><table><thead><tr><th>Team member</th><th class="n">Dials</th><th class="n">Conversations</th><th class="n">On-time first call</th></tr></thead><tbody>${c.team.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td></tr>`).join('')}</tbody></table></div></div>`},
+cadence:{nav:'Cadence',html:c=>`<h3>Leads by priority · Category ${c.name}</h3><p class="small" style="margin:2px 0 0">In the real tool every number opens its worklist</p>
+<div class="verdict">${alert('warn')}<span>Covering P0 and P1 on cadence needs about ${c.need} calls a day; the team makes about ${c.made}.</span></div>
+<div class="card scroll"><table><thead><tr><th>Priority</th><th>Rule</th><th class="n">Open</th><th class="n">Overdue</th><th class="n">Never called</th><th class="n">Called this week</th></tr></thead><tbody>${c.prio.map((r,i)=>`<tr><td><span class="pill ${i===0?'p0':i===1?'p1':''}">P${i}</span></td><td>${rules[i]}</td><td class="n">${fmt(r[0])}</td><td class="n late">${fmt(r[1])}</td><td class="n">${fmt(r[2])}</td><td class="n ok">${fmt(r[3])}</td></tr>`).join('')}</tbody></table></div>
+<div class="card" style="margin-top:16px"><h4>Rules (editable by admins)</h4><table class="stack"><thead><tr><th>Stage group</th><th>First call</th><th>Then</th><th>Stop</th></tr></thead><tbody>
+<tr><td>Early funnel</td><td>Within 24h of entering a stage</td><td>Every 2–3 days until one real conversation, then a check-in every 14 days</td><td>Not reachable after 6 dials</td></tr>
+<tr><td>Late funnel</td><td>Within 24h of entering a stage</td><td>A set interval per step, plus a reminder in the 24h before a meeting</td><td>Won or lost</td></tr></tbody></table></div>`},
+pipeline:{nav:'Pipeline',html:c=>`<h3>Late-funnel pipeline · Category ${c.name}</h3><p class="small" style="margin:2px 0 0">Each step shows its owner and how many are past the deadline</p>
+<div class="flow" style="margin-top:14px">${c.flow.map((v,i)=>{const late=i<6?Math.round(v*[.2,.3,0,.4,.15,.18][i]):0;return `<div class="step"><div class="o">${flowN[i]}</div><div class="v num">${v}</div><div class="o">Owner: ${flowO[i]}</div><div class="o ${late?'late':''}">${late?late+' past deadline':'—'}</div></div>`}).join('')}</div>
+<div class="kpis" style="margin-top:16px">${['Shortlist rate','Shortlisted → met','Met → offer','Offer → won'].map((l,i)=>`<div class="kpi"><div class="l">${l}</div><div class="v num">${c.rates[i]}</div></div>`).join('')}</div>`},
+workspace:{nav:'My workspace',html:c=>{const who=c.team[0][0].split(' ')[0];return `<h3>${who}'s workspace · Today</h3><p class="small" style="margin:2px 0 0">What a team member sees: only their own leads</p>
+<div class="kpis" style="margin-top:14px">${[['Dials today','52 of 80',65,'warn'],['Conversations','17 of 25',68,'warn'],['Applications','2 of 2',100,'ok'],['Overdue leads','38',0,'bad']].map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v num">${k[1]}</div>${k[2]?`<div class="pbar"><i style="width:${k[2]}%;background:${col[k[3]]}"></i></div>`:''}</div>`).join('')}</div>
+<div class="card" style="margin-top:16px"><h4>My leads · priority first, then most overdue</h4><table class="stack"><thead><tr><th>Priority</th><th>Lead</th><th>Stage</th><th class="n">In stage</th><th>Status</th><th>Actions</th></tr></thead><tbody>${[['P0','Rhea K.','Applied','2d','Overdue 1d','late'],['P0','Omar S.','Shortlisted','1d','Due today','due'],['P1','Lucas B.','Step 2 done','4d','Overdue 2d','late'],['P1','Ananya R.','Step 1 done','0d','First call due in 9h','due'],['P1','Tomás G.','Step 3 done','3d','Connected · check-in in 14d','ok'],['P2','Fatima Z.','New lead','5d','Never called','late']].map(w=>`<tr><td><span class="pill ${w[0]==='P0'?'p0':w[0]==='P1'?'p1':''}">${w[0]}</span></td><td>${w[1]}</td><td>${w[2]}</td><td class="n">${w[3]}</td><td class="${w[5]}">${w[4]}</td><td class="small">Call · Email · CRM ↗</td></tr>`).join('')}</tbody></table></div>`}}
+};
+const keys=Object.keys(views);
+const tabs=document.getElementById('tabs'),catsEl=document.getElementById('cats'),main=document.getElementById('main');
+tabs.innerHTML=keys.map(k=>`<button role="tab" id="t-${k}" data-k="${k}">${views[k].nav}</button>`).join('');
+catsEl.insertAdjacentHTML('beforeend',Object.entries(cats).map(([k,c])=>`<button data-c="${k}" aria-pressed="false">${c.name}</button>`).join(''));
+let cur='overview',cat='a';
+const show=k=>{if(!views[k])k='overview';cur=k;main.innerHTML=views[k].html(cats[cat]);
+ tabs.querySelectorAll('button').forEach(b=>{const on=b.dataset.k===k;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});
+ catsEl.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===cat));
+ try{localStorage.setItem('gauge-tab',k);localStorage.setItem('gauge-cat',cat)}catch(e){}};
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.k)});
+catsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b){cat=b.dataset.c;show(cur)}});
+tabs.addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=keys.indexOf(cur);const n=keys[(i+(e.key==='ArrowRight'?1:keys.length-1))%keys.length];show(n);document.getElementById('t-'+n).focus()});
+try{const sc=localStorage.getItem('gauge-cat');if(cats[sc])cat=sc;cur=localStorage.getItem('gauge-tab')||'overview'}catch(e){}
+show(cur);
+
+const s=document.getElementById('archsvg');
+const draw=()=>{const W=s.clientWidth,H=s.clientHeight,nw=W<600;
+const bx=(x,y,w,h,t,sub,fill)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${fill||'var(--zone)'}" stroke="${fill?'none':'var(--line)'}"/><text x="${x+w/2}" y="${y+h/2+(sub?-4:5)}" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-weight="600" font-size="${nw?11:15}" fill="${fill?'#fff':'var(--ink)'}">${t}</text>${sub?`<text x="${x+w/2}" y="${y+h/2+15}" text-anchor="middle" font-size="12" fill="${fill?'#dfe6ff':'var(--mut)'}">${sub}</text>`:''}`;
+const ar=(x1,y1,x2,y2)=>`<path d="M${x1} ${y1}C${(x1+x2)/2} ${y1} ${(x1+x2)/2} ${y2} ${x2} ${y2}" fill="none" stroke="var(--co)" stroke-width="1.8" marker-end="url(#ah)"/>`;
+const c1=W*.03,cw=W*.24,c2=W*.37,mw=W*.26,c3=W*.73,rw=W*.24,bh=58,gap=(H-3*bh)/4,ys=[gap,gap*2+bh,gap*3+bh*2];
+const src=[['CRM','leads, stages, notes'],['Phone system','dials, talk time'],['Application platform','reviews, offers, paid']];
+let o=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--co)"/></marker><linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1240e0"/><stop offset="1" stop-color="#0a2a9e"/></linearGradient></defs>`;
+src.forEach((r,i)=>{o+=bx(c1,ys[i],cw,bh,r[0],nw?'':r[1]);o+=ar(c1+cw,ys[i]+bh/2,c2-4,H/2-30+i*30)});
+o+=bx(c2,H/2-70,mw,140,'Hourly sync',nw?'':'clean · match · de-duplicate','url(#gd)');
+o+=ar(c2+mw,H/2-30,c3-4,H/2-60);
+o+=bx(c3,H/2-92,rw,64,'Postgres',nw?'':'same region, row-level security');
+o+=`<line x1="${c3+rw/2}" y1="${H/2-28}" x2="${c3+rw/2}" y2="${H/2+24}" stroke="var(--co)" stroke-width="1.8" marker-end="url(#ah)"/>`;
+o+=bx(c3,H/2+28,rw,64,'Web app',nw?'':'Next.js, role-based views');
+s.innerHTML=o};
+const ro=new ResizeObserver(draw);ro.observe(s);
+}
+</script>
+</body>
+</html>
