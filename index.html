@@ -36,12 +36,12 @@ h2{font-size:clamp(28px,3.6vw,40px)}h3{font-size:18px}
 .links{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
 .links a{flex:none;color:#dfe6ff;text-decoration:none;font-size:14px;font-weight:500;padding:10px 12px;border-radius:6px}
 .links a:hover,.links a:focus-visible{background:#ffffff1f;color:#fff;outline:none}
-@media(max-width:520px){.brand span{display:none}.links{gap:0}.links a{padding:10px 7px;font-size:13px}}
+@media(max-width:520px){.brand span{display:none}.links a[href="#decisions"]{display:none}.links{gap:0}.links a{padding:10px 7px;font-size:13px}}
 @media(max-width:430px){.brand{font-size:0;gap:0}}
 </style>
 <nav class="nav" aria-label="Sections"><div class="wrap">
   <a class="brand" href="#top"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/><path d="M4 16a9 9 0 0 1 18 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M13 16l5-6" stroke="#7CF0B0" stroke-width="2.4" stroke-linecap="round"/><circle cx="13" cy="16" r="2.2" fill="#fff"/></svg>Gauge<span style="font-weight:500;opacity:.7;font-size:14px">&nbsp;· case study</span></a>
-  <div class="links"><a href="#demo">Demo</a><a href="#how">How it works</a><a href="#build">Build</a><a href="#decisions">Decisions</a></div>
+  <div class="links"><a href="demo.html" style="background:#ffffff26;color:#fff">Full demo ↗</a><a href="#demo">Demo</a><a href="#how">How it works</a><a href="#build">Build</a><a href="#decisions">Decisions</a></div>
 </div></nav>
 
 <style>
@@ -66,7 +66,7 @@ h2{font-size:clamp(28px,3.6vw,40px)}h3{font-size:18px}
   <span class="tag">Built by Pulkit Mudgal · Next.js · TypeScript · Postgres · live since Nov 2026</span>
   <h1>One screen to run a category, <em>from first lead to revenue</em></h1>
   <p>Gauge brings a category's leads, funnel and team into one place. It tells each person who to work next, and tells leadership whether the goal will be hit.</p>
-  <div class="cta"><a class="btn pri" href="#demo">Try the live demo ↓</a><a class="btn sec" href="#how">How it works</a></div>
+  <div class="cta"><a class="btn pri" href="#demo">Try the live demo ↓</a><a class="btn sec" href="demo.html">Open the full demo: 100 categories ↗</a></div>
   <div class="specs num">
     <div><strong>18,000+</strong><span>leads tracked across 2 categories</span></div>
     <div><strong>3</strong><span>source systems synced hourly</span></div>
@@ -132,7 +132,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     </div>
     <div class="main" id="main" role="tabpanel" aria-live="polite"></div>
   </div>
-  <p class="foot">Every name and number in the demo is made up; the production tool runs on company data behind a sign-in. Stages and roles are shown in general terms. The first deployment ran two education programmes, from registration through application, interview and offer to deposit paid.</p>
+  <p class="foot"><a href="demo.html" style="color:var(--co);font-weight:600">Open the full demo</a> for every screen: a 100-category portfolio, goal plan, focus analysis, lead quality, scorecards, worklists, lead timeline and admin. Every name and number in the demo is made up; the production tool runs on company data behind a sign-in. Stages and roles are shown in general terms. The first deployment ran two education programmes, from registration through application, interview and offer to deposit paid.</p>
 </div></section>
 
 <style>

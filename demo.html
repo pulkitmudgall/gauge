@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gauge: full interactive demo</title>
+<meta name="claude:search" content="A full interactive demo of Gauge, an operations tool for running many business categories from first lead to revenue. It opens on a portfolio of 100 sample categories with a status grid and ranked table, then lets visitors open any category's overview, goal plan, focus analysis, lead quality, cadence, team scorecards, worklists, lead timeline and admin pages, and switch between admin, leadership and team-member views. Clean app layout with a cobalt top bar and sidebar, all on sample data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a real, shipped operations product; calm, dense, exact
+   IDEA: the instrument panel for a portfolio of categories
+   PICTURE: the 100-category status grid on the home screen, then each working screen
+   COLOUR and TYPE: cobalt top bar, white work surface, pale cobalt zones, green/amber/red status only; Space Grotesk + Inter
+   LAYOUT: top bar with category and role pickers, grouped sidebar, one working screen at a time (hash routes) */
+:root{color-scheme:light dark;--bg:light-dark(#f5f7fc,#090c16);--card:light-dark(#fff,#0f1426);--ink:light-dark(#0b0d12,#e9ecf5);--mut:light-dark(#5a6176,#9aa3bb);--co:#1240e0;--deep:#0a2a9e;--zone:light-dark(#eef2ff,#141b35);--line:light-dark(#dde2f1,#232b4a);--ok:light-dark(#0f8a4a,#4fd08a);--warn:light-dark(#a86400,#f0b44a);--bad:light-dark(#c62a2a,#ff7a7a);--okb:light-dark(#e3f6ec,#12301f);--warnb:light-dark(#fdf1dc,#33270f);--badb:light-dark(#fde6e6,#3a1717)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(24px,3vw,32px)}h3{font-size:16px}
+.num{font-variant-numeric:tabular-nums}.mut{color:var(--mut)}.small{font-size:13px;color:var(--mut)}
+.scroll{overflow-x:auto}
+button,select,input,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8.5em!important;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:var(--deep);color:#fff;display:flex;align-items:center;gap:10px;padding:0 14px;height:58px}
+.logo{display:flex;align-items:center;gap:8px;font:700 18px "Space Grotesk",sans-serif;color:#fff;text-decoration:none;flex:none}
+.menu{display:none;background:none;border:0;color:#fff;width:44px;height:44px;border-radius:8px;cursor:pointer}
+.pick{display:flex;align-items:center;gap:8px;margin-left:auto}
+.pick label{font-size:12px;color:#c9d4ff}
+.pick select{min-height:40px;font-size:16px;border-radius:8px;border:1px solid #ffffff33;background:#ffffff14;color:#fff;padding:0 10px;max-width:260px}
+.pick select option{color:#0b0d12}
+.back{color:#dfe6ff;font-size:13px;text-decoration:none;white-space:nowrap;padding:8px}
+.back:hover{color:#fff}
+.sample{background:#7CF0B0;color:#062b16;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+@media(max-width:860px){.menu{display:grid;place-items:center}.pick label,.back,.sample{display:none}.pick select{max-width:46vw}}
+@media(max-width:480px){.logo span{display:none}}
+</style>
+<header class="top">
+  <button class="menu" id="menuBtn" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="logo" href="#portfolio"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/><path d="M4 16a9 9 0 0 1 18 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M13 16l5-6" stroke="#7CF0B0" stroke-width="2.4" stroke-linecap="round"/><circle cx="13" cy="16" r="2.2" fill="#fff"/></svg><span>Gauge</span></a>
+  <span class="sample">Sample data</span>
+  <div class="pick">
+    <label for="catSel">Category</label><select id="catSel" aria-label="Category"></select>
+    <label for="roleSel">View as</label><select id="roleSel" aria-label="View as"><option value="admin">Admin</option><option value="lead">Leadership</option><option value="member">Team member</option></select>
+  </div>
+  <a class="back" href="./">← Case study</a>
+</header>
+
+<style>
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100vh - 58px)}
+.side{background:var(--card);border-right:1px solid var(--line);padding:14px 10px 30px;position:sticky;top:58px;height:calc(100vh - 58px);overflow-y:auto}
+.side .g{font-size:12px;color:var(--mut);margin:16px 10px 4px;font-weight:500}
+.side a{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:6px;color:inherit;text-decoration:none;font-size:14px;min-height:38px}
+.side a:hover{background:var(--zone)}
+.side a.on{background:var(--zone);box-shadow:inset 3px 0 var(--co);font-weight:600}
+.side a .cnt{margin-left:auto;font-size:12px;background:var(--badb);color:var(--bad);border-radius:99px;padding:0 7px;font-weight:600}
+.side .foot{margin:22px 10px 0;font-size:12px;color:var(--mut);border-top:1px solid var(--line);padding-top:12px}
+.view{padding:22px clamp(14px,2.4vw,32px) 60px;max-width:1320px;width:100%}
+.scrim{display:none}
+@media(max-width:860px){.shell{grid-template-columns:minmax(0,1fr)}.side{position:fixed;left:0;top:58px;bottom:0;width:270px;z-index:30;transform:translateX(-102%);transition:transform .2s;box-shadow:0 10px 40px #0005}.side.open{transform:none}.scrim.open{display:block;position:fixed;inset:58px 0 0;background:#0006;z-index:25}}
+</style>
+<div class="shell">
+  <nav class="side" id="side" aria-label="Pages"></nav>
+  <div class="scrim" id="scrim"></div>
+  <main class="view" id="view" aria-live="polite"><p class="mut">Loading the demo…</p></main>
+</div>
+
+<style>
+.ph{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;justify-content:space-between;margin-bottom:16px}
+.ph p{margin:4px 0 0;color:var(--mut);max-width:70ch}
+.crumb{font-size:13px;color:var(--mut);margin-bottom:4px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.wide{grid-column:1/-1}
+@media(max-width:1000px){.g4,.g5{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.g2,.g3{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card>h3{margin-bottom:12px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card>h3 small{font:400 13px Inter,sans-serif;color:var(--mut)}
+.kpi .l{font-size:13px;color:var(--mut)}
+.kpi .v{font:600 26px "Space Grotesk",sans-serif;margin-top:2px}
+.kpi .v span{display:inline-block}
+.kpi .d{font-size:13px;margin-top:2px}
+.pbar{height:7px;background:var(--zone);border-radius:4px;margin:8px 0 4px;position:relative;overflow:hidden}
+.pbar i{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.spark{width:100%;height:30px;display:block;margin-top:6px}
+.verdict{display:flex;gap:10px;align-items:start;padding:12px 14px;border-radius:10px;font-size:15px;margin-bottom:14px;border:1px solid transparent}
+.verdict.ok{background:var(--okb);border-color:color-mix(in srgb,var(--ok) 30%,transparent)}.verdict.warn{background:var(--warnb);border-color:color-mix(in srgb,var(--warn) 30%,transparent)}.verdict.bad{background:var(--badb);border-color:color-mix(in srgb,var(--bad) 30%,transparent)}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px;background:var(--zone);white-space:nowrap}
+.pill.ok{background:var(--okb)}.pill.warn{background:var(--warnb)}.pill.bad{background:var(--badb)}
+.pill.p0{background:var(--badb);color:var(--bad)}.pill.p1{background:var(--warnb);color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--mut);font-size:13px;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--zone)}
+th.sort{cursor:pointer;user-select:none}th.sort:hover{color:var(--ink)}
+.hb{display:grid;grid-template-columns:minmax(6em,10em) minmax(0,1fr) 4.5em;gap:7px 10px;align-items:center;font-size:13px}
+.hb .b{display:block;height:16px;border-radius:3px;background:linear-gradient(90deg,var(--co),#4a7bff)}
+.hb .r{text-align:right;font-variant-numeric:tabular-nums}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.ctl input[type=search],.ctl select,.fld input,.fld select,.fld textarea{min-height:40px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 10px}
+.fld textarea{padding:8px 10px;min-height:80px;width:100%}
+.ctl input[type=search]{min-width:200px;flex:1;max-width:320px}
+.chip{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:13px;font-weight:500;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--co);border-color:var(--co);color:#fff}
+.btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap}
+.btn.pri{background:var(--co);border-color:var(--co);color:#fff}
+.btn:focus-visible,.chip:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.side a:focus-visible,tr.click:focus-visible{outline:2px solid var(--co);outline-offset:2px}
+.seg{display:inline-flex;gap:2px;background:var(--zone);padding:3px;border-radius:8px;flex-wrap:wrap}
+.seg button{min-height:36px;padding:0 12px;border:0;border-radius:6px;background:none;color:var(--mut);cursor:pointer;font-weight:500;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0b0d1222;font-weight:600}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+.list{display:grid;gap:8px}
+.alert{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.dot{width:10px;height:10px;border-radius:50%}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:800px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.step{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--card)}
+.step .v{font:600 24px "Space Grotesk",sans-serif}
+.step .o{font-size:12px;color:var(--mut)}
+.toast{visibility:hidden;position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:50;transition:transform .25s;max-width:90vw}
+.toast.show{transform:translateX(-50%);visibility:visible}
+.tl{position:relative;padding-left:22px}
+.tl::before{content:"";position:absolute;left:6px;top:4px;bottom:4px;width:2px;background:var(--line)}
+.tl>div{position:relative;padding:0 0 14px}
+.tl>div::before{content:"";position:absolute;left:-21px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--card);border:2px solid var(--co)}
+.tl .when{font-size:12px;color:var(--mut)}
+.heat{display:grid;grid-template-columns:repeat(25,minmax(0,1fr));gap:4px}
+.heat button{aspect-ratio:1;border:0;border-radius:4px;cursor:pointer;padding:0}
+.heat button:hover,.heat button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+@media(max-width:700px){.heat{grid-template-columns:repeat(10,minmax(0,1fr))}}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.stk{display:flex;height:22px;border-radius:5px;overflow:hidden}
+.stk span{display:block;height:100%}
+.chk{display:flex;align-items:center;gap:8px;min-height:36px;font-size:14px}
+.chk input{width:18px;height:18px}
+.fld{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.fld input,.fld select{color:var(--ink)}
+.switch{display:flex;align-items:center;gap:10px;font-size:14px}
+.tabs2{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tabs2 button{border:0;background:none;padding:10px 12px;min-height:42px;cursor:pointer;color:var(--mut);font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs2 button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--co);font-weight:600}
+.meter{height:14px;border-radius:7px;background:var(--zone);position:relative;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--ok)}
+.meter b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.5}
+</style>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const pct=(n,d=0)=>(n*100).toFixed(d)+'%';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RNG=seed=>{let s=seed>>>0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+const between=(r,a,b)=>a+(b-a)*r();
+const stat=p=>p>=1?'ok':p>=.85?'warn':'bad';
+const statWord={ok:'On track',warn:'At risk',bad:'Off track'};
+const colv={ok:'var(--ok)',warn:'var(--warn)',bad:'var(--bad)'};
+const spark=(arr,col)=>{const mx=Math.max(...arr),mn=Math.min(...arr),w=100,h=30;const pts=arr.map((v,i)=>`${(i/(arr.length-1)*w).toFixed(1)},${(h-3-(v-mn)/(mx-mn||1)*(h-6)).toFixed(1)}`).join(' ');return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg>`};
+const bar=(p,col)=>`<div class="pbar"><i style="width:${Math.max(0,Math.min(p,1))*100}%;background:${col}"></i></div>`;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2400)};
+const icon=s=>`<svg class="dot" style="background:${colv[s]}" aria-hidden="true"></svg>`;
+
+/* ---------- sample world ---------- */
+const FAM=['Executive education','SME loans','Home insurance','Health insurance','Credit cards','Wealth advisory','Premium rentals','New homes','Used cars','EV leasing','Cloud hosting','Payroll software','CRM seats','Cyber security','Solar rooftops','Home loans','Study abroad','Coding bootcamps','Travel packages','Wedding services','Fitness memberships','B2B logistics','Office leasing','Gold savings','Term life'];
+const REG=['India','GCC','UK','US'];
+const PEOPLE=['Arjun Mehta','Sofia Reyes','Daniel Okafor','Mei Tan','Lucas Brandt','Aisha Noor','Priya Nair','Tom Hughes','Layla Haddad','Kenji Sato','Ana Costa','Ravi Shah','Emma Clarke','Omar Farouk','Nora Lind','Vikram Rao','Chloe Martin','Yusuf Kaya','Grace Ofori','Diego Ruiz'];
+const STAGES=['New lead','Step 1 done','Step 2 done','Step 3 done','Applied','Shortlisted','Met','Offer','Won'];
+const BASE=[.26,.65,.69,.6,.47,.33,.45,.2];
+const CHAN=['Website','Search ads','Social ads','Partners','Direct','Events','Referral','Bulk lists'];
+const CTRY=['India','UAE','United States','United Kingdom','Saudi Arabia','Germany','Canada','Singapore','Nigeria','Other'];
+const INC=['Under $25k','$25–50k','$50–100k','$100–200k','Over $200k','Not given'];
+const MONTHS=['Dec','Jan','Feb','Mar'];
+
+const cats=[];
+for(let i=0;i<100;i++){const r=RNG(i*7919+11);const fam=FAM[i%25],reg=REG[Math.floor(i/25)];
+ const rates=BASE.map(b=>Math.min(.95,b*between(r,.7,1.3)));
+ const leads=Math.round(between(r,350,4200));const goal=Math.round(between(r,12,70));
+ const pf=between(r,.55,1.35);const proj=Math.round(goal*pf);const won=Math.round(proj*between(r,.32,.45));
+ const m0=Math.floor(r()*8),m1=(m0+3+Math.floor(r()*4))%20,m2=(m1+5)%20;
+ const rel=rates.map((x,k)=>x/BASE[k]);const leakIdx=rel.indexOf(Math.min(...rel));
+ const overdue=Math.round(leads*between(r,.15,.6));const sla=between(r,.3,.85);
+ const need=Math.round(leads/30*between(r,4,8));const made=Math.round(need*between(r,.35,1.1));
+ cats.push({i,id:'c'+i,name:`${fam} · ${reg}`,fam,reg,rates,leads,goal,proj,won,pace:proj/goal,st:stat(proj/goal),members:[PEOPLE[m0],PEOPLE[m1],PEOPLE[m2]],closer:PEOPLE[(m0+10)%20],leakIdx,leak:`${STAGES[leakIdx]} → ${STAGES[leakIdx+1]}`,overdue,sla,need,made,trend:Array.from({length:12},(_,k)=>pf*(.8+.4*r())+k*.01*(pf-1)),seed:i*104729+3});}
+
+const state={cat:-1,role:'admin',route:'portfolio',lead:null,member:null,pf:{q:'',st:'all',reg:'all',sort:'gap',dir:1,page:0},wl:{q:'',p:'all',s:'all',stg:'all',o:'all',page:0},focus:'channel',ws:'today',people:null,waiting:null,tests:['test.user@example.com','qa+1@example.com','demo.lead@example.com'],goalOverride:{},rulesV2:true,intent:{}};
+const cat=()=>cats[state.cat<0?worst():state.cat];
+const worst=()=>cats.reduce((a,c)=>c.pace<cats[a].pace?c.i:a,0);
+
+/* per-category derived data, cached */
+const cache={};
+const derive=c=>{if(cache[c.id])return cache[c.id];const r=RNG(c.seed);
+ const per=[1000];c.rates.forEach((x,k)=>per.push(per[k]*x));
+ const goal=state.goalOverride[c.id]||c.goal;
+ const monthGoal=goal/4;const needLeads=monthGoal/per[8]*1000;
+ const kp=[['New leads',needLeads*.62*between(r,.75,1.25),needLeads*.62],['Applications',needLeads*.62*per[4]/1000*between(r,.7,1.3),needLeads*.62*per[4]/1000],['Meetings',needLeads*.62*per[6]/1000*between(r,.6,1.3),needLeads*.62*per[6]/1000],['Offers',needLeads*.62*per[7]/1000*c.pace*between(r,.85,1.1),needLeads*.62*per[7]/1000]];
+ const team=c.members.map((n,k)=>{const rr=RNG(c.seed+k*31);const dials=Math.round(between(rr,25,110));return{name:n,owned:Math.round(c.leads*.6/3*between(rr,.7,1.3)),dialsT:Math.round(dials*between(rr,.6,1.1)),dialsW:dials*5,talk:Math.round(dials*5*between(rr,1.2,2.6)),conv:Math.round(dials*5*between(rr,.18,.38)),sla:between(rr,.2,.9),p0:Math.round(between(rr,0,40)),apps:Math.round(between(rr,0,9)),qual:[between(rr,.02,.1),between(rr,.2,.35),between(rr,.25,.4),between(rr,.12,.25)]}});
+ const leads=[];const FN=['Rhea','Omar','Lucas','Ananya','Tomás','Fatima','Kabir','Zara','Noah','Ishita','Leo','Amara','Hugo','Sana','Mateo','Nia','Arav','Elif','Jonas','Maya','Ivan','Lina','Theo','Rumi'];const LN='KSBRGZPLMTNDAHVC';
+ for(let k=0;k<90;k++){const sIdx=Math.min(7,Math.floor(Math.pow(r(),1.7)*8));const inc=pick(r,INC);const p=(['$50–100k','$100–200k','Over $200k'].includes(inc)||sIdx>=4)?0:sIdx>=1?1:r()<.35?2:3;
+  const ds=Math.floor(between(r,0,21));const called=r()<.7;const conn=called&&r()<.45;const late=r();const status=!called&&ds>1?'Never called':late<.35?`Overdue ${Math.ceil(late*20)}d`:late<.5?'Due today':conn?'Connected · check-in in 14d':'On track';
+  const q=conn?pick(r,['High','Medium','Medium','Low','Low','Not a fit']):called?pick(r,['Low','Unreached','Medium','Junk']):'Not reached yet';
+  leads.push({id:c.id+'-'+k,name:`${pick(r,FN)} ${LN[Math.floor(r()*16)]}.`,p,stage:STAGES[sIdx],sIdx,ds,status,owner:sIdx>=5?c.closer:c.members[k%3],q,ch:pick(r,CHAN),ct:pick(r,CTRY),inc,calls:called?Math.ceil(r()*6):0,last:called?`${Math.ceil(r()*9)}d ago`:'—',note:conn?pick(r,['Spoke 12 min, keen on next cohort, sending brochure','Asked about fees, call back after payday','Discussed fit, wants a call with their spouse','Interested, comparing two options, follow up Friday']):called?pick(r,['No answer','Switched off','Asked to call later','Wrong number']):''});}
+ const seg=(names,boost)=>names.map((n,k)=>{const rr=RNG(c.seed+k*97+boost);const l=Math.round(c.leads*3*between(rr,.02,.3));const conv=between(rr,.01,.14);return{n,l,res:Math.round(l*conv),conv}}).sort((a,b)=>b.res-a.res);
+ const d={per,goal,kp,team,leads,seg:{channel:seg(CHAN,1),country:seg(CTRY,2),income:seg(INC,3)},speed:[['Under 24h',between(r,.12,.18)],['1–3 days',between(r,.07,.11)],['3–7 days',between(r,.04,.07)],['Over 7 days',between(r,.015,.03)],['Never called',between(r,.02,.04)]],depth:[['No conversation',between(r,.02,.05)],['Dialled, never spoke',between(r,.05,.09)],['1 real conversation',between(r,.15,.25)],['2+ real conversations',between(r,.32,.45)]],
+  quality:{High:between(r,.03,.09),Medium:between(r,.22,.33),Low:between(r,.3,.4),'Not a fit':between(r,.15,.25),Junk:between(r,.05,.1)},reasons:[['Not eligible',between(r,.15,.25)],['Not interested',between(r,.1,.16)],['Wrong number / never enquired',between(r,.06,.11)],["Can't afford",between(r,.04,.08)],['Wants something else',between(r,.03,.06)],['Later start date',between(r,.02,.05)]],unreached:[['No answer',Math.round(c.leads*.35)],['Dead number',Math.round(c.leads*.03)],['Switched off',Math.round(c.leads*.02)],['Calls blocked to country',Math.round(c.leads*.012)],['Hung up',Math.round(c.leads*.009)]],
+  flow:[Math.round(between(r,3,14)),Math.round(between(r,15,60)),Math.round(between(r,6,25)),Math.round(between(r,4,20)),Math.round(between(r,2,12)),Math.round(between(r,8,30)),c.won,Math.round(between(r,30,110))]};
+ cache[c.id]=d;return d};
+
+/* ---------- portfolio ---------- */
+const vPortfolio=()=>{const f=state.pf;const tot={leads:0,goal:0,proj:0,won:0,need:0,made:0};cats.forEach(c=>{tot.leads+=c.leads;tot.goal+=c.goal;tot.proj+=c.proj;tot.won+=c.won;tot.need+=c.need;tot.made+=c.made});
+ const n={ok:0,warn:0,bad:0};cats.forEach(c=>n[c.st]++);
+ let rows=cats.filter(c=>(f.st==='all'||c.st===f.st)&&(f.reg==='all'||c.reg===f.reg)&&(!f.q||c.name.toLowerCase().includes(f.q.toLowerCase())));
+ const key={gap:c=>c.goal-c.proj,pace:c=>c.pace,leads:c=>c.leads,overdue:c=>c.overdue,name:c=>c.name}[f.sort];
+ rows.sort((a,b)=>{const x=key(a),y=key(b);return (typeof x==='string'?x.localeCompare(y):y-x)*f.dir});
+ const per=20,pages=Math.max(1,Math.ceil(rows.length/per));f.page=Math.min(f.page,pages-1);const shown=rows.slice(f.page*per,f.page*per+per);
+ const top=[...cats].sort((a,b)=>(b.goal-b.proj)-(a.goal-a.proj)).slice(0,5);
+ const th=(k,l,n)=>`<th class="sort${n?' n':''}" data-sort="${k}" aria-sort="${f.sort===k?(f.dir>0?'descending':'ascending'):'none'}">${l}${f.sort===k?(f.dir>0?' ↓':' ↑'):''}</th>`;
+ return `<div class="ph"><div><div class="crumb">All categories</div><h1>Portfolio: ${n.ok} of 100 categories on track</h1><p>Every category's projected result against its goal for 31 Mar, where it leaks, and how far behind its calling is. Click any square or row to open that category.</p></div></div>
+ <div class="grid g4" style="margin-bottom:14px">
+  <div class="card kpi"><div class="l">Customers won so far</div><div class="v num">${fmt(tot.won)}</div><div class="d mut">of ${fmt(tot.goal)} goal across all categories</div></div>
+  <div class="card kpi"><div class="l">Projected by 31 Mar</div><div class="v num ${stat(tot.proj/tot.goal)}">${fmt(tot.proj)}</div>${bar(tot.proj/tot.goal,colv[stat(tot.proj/tot.goal)])}<div class="d mut">${pct(tot.proj/tot.goal)} of goal at today's pace</div></div>
+  <div class="card kpi"><div class="l">New leads, last 30 days</div><div class="v num">${fmt(tot.leads)}</div><div class="d ok">+4% vs previous 30 days</div></div>
+  <div class="card kpi"><div class="l">Calling capacity</div><div class="v num">${fmt(tot.made)}<span class="mut" style="font-size:16px"> / ${fmt(tot.need)} a day</span></div>${bar(tot.made/tot.need,colv[stat(tot.made/tot.need)])}<div class="d mut">calls made vs needed to stay on cadence</div></div>
+ </div>
+ <div class="grid g3" style="margin-bottom:14px">
+  <div class="card" style="grid-column:span 2"><h3>Status of every category <small>by region, sorted worst first</small></h3>
+   ${REG.map(rg=>`<div class="small" style="margin:8px 0 4px">${rg}</div><div class="heat">${cats.filter(c=>c.reg===rg).sort((a,b)=>a.pace-b.pace).map(c=>`<button data-cat="${c.i}" title="${esc(c.name)}: ${pct(c.pace)} of goal" aria-label="${esc(c.name)}, ${statWord[c.st]}, ${pct(c.pace)} of goal" style="background:${colv[c.st]};opacity:${c.st==='ok'?.55+Math.min(.45,(c.pace-1)):.6+Math.min(.4,(1-c.pace))}"></button>`).join('')}</div>`).join('')}
+   <div class="legend"><span><i style="background:var(--ok)"></i>On track ${n.ok}</span><span><i style="background:var(--warn)"></i>At risk ${n.warn}</span><span><i style="background:var(--bad)"></i>Off track ${n.bad}</span></div></div>
+  <div class="card"><h3>Act on these first <small>biggest gap to goal</small></h3><div class="list">${top.map(c=>`<button class="alert" data-cat="${c.i}" style="text-align:left;cursor:pointer;width:100%">${icon(c.st)}<span><b style="font-weight:600">${esc(c.name)}</b><br><span class="small">Leak: ${c.leak} · ${fmt(c.overdue)} overdue</span></span><span class="num bad">−${c.goal-c.proj}</span></button>`).join('')}</div></div>
+ </div>
+ <div class="card"><h3>All categories <small>${rows.length} match</small></h3>
+  <div class="ctl"><input type="search" id="pfq" placeholder="Search categories" value="${esc(f.q)}" aria-label="Search categories">
+   ${['all','bad','warn','ok'].map(s=>`<button class="chip" data-pfst="${s}" aria-pressed="${f.st===s}">${s==='all'?'All':statWord[s]}</button>`).join('')}
+   <select id="pfreg" aria-label="Region"><option value="all">All regions</option>${REG.map(r=>`<option${f.reg===r?' selected':''}>${r}</option>`).join('')}</select></div>
+  <div class="scroll"><table><thead><tr>${th('name','Category')}<th>Status</th>${th('pace','Projected vs goal',1)}${th('gap','Gap',1)}${th('leads','Leads 30d',1)}<th class="n">Lead → won</th>${th('overdue','Overdue',1)}<th>Biggest leak</th><th>Trend</th></tr></thead>
+  <tbody>${shown.map(c=>`<tr class="click" data-cat="${c.i}" tabindex="0"><td><b style="font-weight:600">${esc(c.fam)}</b><div class="small">${c.reg}</div></td><td><span class="pill ${c.st}">${statWord[c.st]}</span></td><td class="n" style="min-width:150px">${c.proj} / ${c.goal}${bar(c.pace,colv[c.st])}</td><td class="n ${c.proj>=c.goal?'ok':'bad'}">${c.proj>=c.goal?'+':'−'}${Math.abs(c.goal-c.proj)}</td><td class="n">${fmt(c.leads)}</td><td class="n">${(c.rates.reduce((a,b)=>a*b,1)*100).toFixed(2)}%</td><td class="n">${fmt(c.overdue)}</td><td class="small">${c.leak}</td><td style="width:90px">${spark(c.trend,colv[c.st])}</td></tr>`).join('')||'<tr><td colspan="9" class="mut">No categories match.</td></tr>'}</tbody></table></div>
+  <div class="ctl" style="margin:12px 0 0;justify-content:space-between"><span class="small">${rows.length} categories · page ${f.page+1} of ${pages}</span><span><button class="btn" id="pfprev"${f.page?'':' disabled'}>Previous</button> <button class="btn" id="pfnext"${f.page<pages-1?'':' disabled'}>Next</button></span></div></div>`};
+
+/* ---------- category pages ---------- */
+const head=(t,p)=>{const c=cat();return `${state.cat<0?`<div class="verdict warn"><span>Showing <b>${esc(c.name)}</b>, the category furthest behind. Pick another category at the top.</span></div>`:''}<div class="ph"><div><div class="crumb">${esc(c.name)}</div><h1>${t}</h1>${p?`<p>${p}</p>`:''}</div></div>`};
+
+const vOverview=()=>{const c=cat(),d=derive(c);const v=c.st==='ok'?`On pace for ${c.proj} of ${d.goal}. Keep the first-call speed up; the leak to watch is ${c.leak}.`:`Projected ${c.proj} of ${d.goal}. The biggest leak is ${c.leak}, and ${fmt(c.overdue)} leads are overdue for a call.`;
+ const al=[[`${Math.round(c.overdue*.08)} P0 leads never called`,'bad','worklist'],[`${d.flow[1]} shortlisted with no meeting booked`,'warn','pipeline'],[`First call on time for ${pct(c.sla)} of new leads`,c.sla>.7?'ok':'warn','cadence']];
+ return head('Are we on track?')+`<div class="verdict ${c.st}">${icon(c.st)}<span>${v}</span></div>
+ <div class="grid g4">${d.kp.map(([l,v,t],k)=>{const s=stat(v/t);return `<div class="card kpi"><div class="l">${l} · this month</div><div class="v num">${fmt(v)}</div>${bar(v/t,colv[s])}<div class="small">Target ${fmt(t)} by today</div>${(()=>{const rr=RNG(c.seed+k*17);return spark(Array.from({length:30},(_,j)=>.7+.6*rr()+j*.01*(v/t-1)),colv[s])})()}</div>`}).join('')}</div>
+ <div class="grid g2" style="margin-top:14px"><div class="card"><h3>Needs action <small>top 3</small></h3><div class="list">${al.map(a=>`<a class="alert" href="#${a[2]}" style="color:inherit;text-decoration:none">${icon(a[1])}<span>${a[0]}</span><span class="small">Open →</span></a>`).join('')}</div>
+ <h3 style="margin:18px 0 10px">Funnel per 1,000 leads</h3><div class="hb">${d.per.map((v,k)=>`<span>${STAGES[k]}</span><span><span class="b" style="width:${Math.max(v/10,.8)}%;${k===c.leakIdx+1?'background:var(--bad)':''}"></span></span><span class="r">${v<10?v.toFixed(1):fmt(v)}</span>`).join('')}</div><p class="note">Red bar: the step with the weakest conversion against the portfolio norm.</p></div>
+ <div class="card"><h3>Leaderboard <small>this week</small></h3><div class="scroll"><table><thead><tr><th>Team member</th><th class="n">Dials</th><th class="n">Conversations</th><th class="n">On-time first call</th><th class="n">Applications</th></tr></thead><tbody>${[...d.team].sort((a,b)=>b.conv-a.conv).map((t,k)=>`<tr><td>${k+1}. ${t.name}</td><td class="n">${t.dialsW}</td><td class="n">${t.conv}</td><td class="n ${t.sla>.6?'ok':'warn'}">${pct(t.sla)}</td><td class="n">${t.apps}</td></tr>`).join('')}</tbody></table></div>
+ <h3 style="margin:18px 0 10px">Closing team</h3><p class="small" style="margin:0">${c.closer} owns every lead from Shortlisted onwards: ${d.flow.slice(1,6).reduce((a,b)=>a+b,0)} open, ${Math.round(d.flow[1]*.3)} past deadline.</p></div></div>`};
+
+const vPlan=()=>{const c=cat(),d=derive(c);const offerToWon=c.rates[7],per=d.per;const remain=4;const needWon=Math.max(0,d.goal-c.won);
+ const steps=[['Customers won',needWon],['Offers',needWon/offerToWon],['Meetings',needWon/offerToWon/c.rates[6]],['Applications',needWon/offerToWon/c.rates[6]/c.rates[5]/c.rates[4]],['New leads',needWon/(per[8]/1000)]];
+ const big=d.seg.channel.filter(s=>s.l>=c.leads*3*.06);const lo=big.reduce((x,y)=>y.conv<x.conv?y:x,big[0]);const hi=big.reduce((x,y)=>y.conv>x.conv?y:x,big[0]);
+ const reasons=[[`Counselling speed`,`Only ${pct(c.sla)} of new leads get a first call within 24 hours, and ${fmt(c.overdue)} are overdue. Leads called within a day convert about 6× better than those left a week.`],[`Marketing mix`,`${lo.n} brings ${fmt(lo.l)} leads but converts at only ${pct(lo.conv,1)}, while ${hi.n} converts at ${pct(hi.conv,1)}.`],[`Late-funnel leakage`,`${c.leak} keeps only ${pct(c.rates[c.leakIdx])} of leads, against a norm of ${pct(BASE[c.leakIdx])}.`]];
+ const dec=[['Tier the cadence: full calls for P0–P1, automation for P3',c.members[0],'In progress',`${pct(c.sla)} on-time first call`],[`Shift budget from ${lo.n} to ${hi.n}`,`Marketing lead`,'Proposed',`${hi.n}: ${pct(hi.conv,1)} vs ${pct(lo.conv,1)}`],['Book meetings within 3 days of shortlist',c.closer,'Live',`${d.flow[1]} waiting`]];
+ return head('Goal plan','The goal is worked back through each stage at its real conversion rate, so every team knows its monthly number.')+`
+ <div class="grid g3"><div class="card"><h3>Goal</h3><label class="fld">Customers by 31 Mar<input type="number" id="goalIn" min="1" max="999" value="${d.goal}"></label><p class="small" style="margin:10px 0 0">Won so far: <b>${c.won}</b>. Still needed: <b>${needWon}</b> over ${remain} months.</p><p class="small">Change the goal and every target below updates.</p></div>
+ <div class="card" style="grid-column:span 2"><h3>Monthly targets, worked back <small>Dec – Mar</small></h3><div class="scroll"><table><thead><tr><th>Stage</th><th class="n">Needed in total</th>${MONTHS.map(m=>`<th class="n">${m}</th>`).join('')}<th class="n">Rate used</th></tr></thead><tbody>${steps.map((s,k)=>`<tr><td>${s[0]}</td><td class="n">${fmt(s[1])}</td>${MONTHS.map((m,j)=>`<td class="n">${fmt(s[1]/remain*(j===0?.85:j===3?1.1:1.025))}</td>`).join('')}<td class="n mut">${k===0?'—':k===1?pct(offerToWon):k===4?pct(per[8]/1000,2)+' to won':'stage rate'}</td></tr>`).join('')}</tbody></table></div></div></div>
+ <div class="grid g3" style="margin-top:14px">${reasons.map((r,k)=>`<div class="card"><div class="small">Reason ${k+1} it leaks</div><h3 style="margin:4px 0 8px">${r[0]}</h3><p class="mut" style="margin:0">${r[1]}</p></div>`).join('')}</div>
+ <div class="card" style="margin-top:14px"><h3>Decisions <small>owner, status and the live number that proves it</small></h3><div class="scroll"><table class="stack"><thead><tr><th>Decision</th><th>Owner</th><th>Status</th><th>Live metric</th></tr></thead><tbody>${dec.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td><span class="pill ${x[2]==='Live'?'ok':x[2]==='Proposed'?'':'warn'}">${x[2]}</span></td><td class="num">${x[3]}</td></tr>`).join('')}</tbody></table></div></div>`};
+
+const vFocus=()=>{const c=cat(),d=derive(c);const segs=d.seg[state.focus];const tl=segs.reduce((a,s)=>a+s.l,0),tr=segs.reduce((a,s)=>a+s.res,0);let cum=0;const avg=tr/tl;
+ const rows=segs.map(s=>{cum+=s.res;const inCore=cum-s.res<tr*.8;const flag=s.l>=tl*.15&&s.conv<avg*.6?['Fix or cut','bad']:s.res/tr>s.l/tl*1.25&&s.res>=3?['Focus','ok']:s.l<tl*.06&&s.conv>avg*1.4&&s.res>=2?['Small but promising','warn']:null;return{...s,inCore,flag}});
+ const weeks=['3 Nov','10 Nov','17 Nov','24 Nov','1 Dec','8 Dec'];
+ return head('Where to focus','Leads grouped by the week they arrived, with each lead followed to today, so older and newer groups compare fairly.')+`
+ <div class="ctl"><div class="seg">${[['channel','Channel'],['country','Country'],['income','Income band']].map(([k,l])=>`<button data-focus="${k}" aria-pressed="${state.focus===k}">${l}</button>`).join('')}</div><span class="small">Result: applications · last 90 days</span></div>
+ <div class="card"><h3>80/20: the smallest set that delivers 80% of results</h3><div class="scroll"><table><thead><tr><th>Segment</th><th style="min-width:180px">Share of leads vs results</th><th class="n">Leads</th><th class="n">Results</th><th class="n">Conversion</th><th class="n">vs average</th><th>Flag</th></tr></thead><tbody>${rows.map(s=>`<tr style="${s.inCore?'':'opacity:.7'}"><td>${s.inCore?'<b style="font-weight:600">':''}${s.n}${s.inCore?'</b>':''}</td><td><div class="pbar" style="margin:2px 0"><i style="width:${s.l/tl*100}%;background:var(--line)"></i></div><div class="pbar" style="margin:2px 0"><i style="width:${s.res/tr*100}%;background:var(--co)"></i></div></td><td class="n">${fmt(s.l)}</td><td class="n">${s.res}</td><td class="n">${pct(s.conv,1)}</td><td class="n ${s.conv>=avg?'ok':'bad'}">${s.conv>=avg?'+':''}${((s.conv/avg-1)*100).toFixed(0)}%</td><td>${s.flag?`<span class="pill ${s.flag[1]}">${s.flag[0]}</span>`:''}</td></tr>`).join('')}</tbody></table></div>
+ <p class="note">Grey bar: share of leads. Blue bar: share of results. Bold rows make up 80% of results. Flags need at least a few results, so tiny groups don't mislead.</p></div>
+ <div class="card" style="margin-top:14px"><h3>Week by week <small>leads · conversion</small></h3><div class="scroll"><table><thead><tr><th>Segment</th>${weeks.map(w=>`<th class="n">${w}</th>`).join('')}</tr></thead><tbody>${segs.slice(0,6).map((s,k)=>{const rr=RNG(c.seed+k*13);return `<tr><td>${s.n}</td>${weeks.map((w,j)=>{const cv=s.conv*between(rr,.6,1.4);return `<td class="n" style="background:color-mix(in srgb,var(--ok) ${Math.min(40,cv*300)}%,transparent)">${fmt(s.l/13*between(rr,.6,1.4))}<div class="small">${pct(cv,1)}${j>=4?' ·':''}</div></td>`}).join('')}</tr>`}).join('')}</tbody></table></div><p class="note">· Still maturing: these weeks' leads have had less time to convert.</p></div>`};
+
+const vWorking=()=>{const c=cat(),d=derive(c);const ev=[['Open day: meet the team',Math.round(c.leads*.06),.21],['Live product walkthrough',Math.round(c.leads*.03),.17],['Partner webinar',Math.round(c.leads*.02),.12]];
+ return head("What's working",'Patterns, not proof of cause: what the leads that converted had in common.')+`
+ <div class="grid g2"><div class="card"><h3>Speed to first call <small>share that applied</small></h3><div class="hb">${d.speed.map(s=>`<span>${s[0]}</span><span><span class="b" style="width:${s[1]/.2*100}%"></span></span><span class="r">${pct(s[1],1)}</span>`).join('')}</div><p class="note">Leads called within a day apply about ${(d.speed[0][1]/d.speed[3][1]).toFixed(0)}× as often as those left over a week.</p></div>
+ <div class="card"><h3>Depth of conversation <small>share that applied</small></h3><div class="hb">${d.depth.map(s=>`<span>${s[0]}</span><span><span class="b" style="width:${s[1]/.5*100}%"></span></span><span class="r">${pct(s[1],0)}</span>`).join('')}</div><p class="note">A "real conversation" is a call of 60 seconds or more.</p></div>
+ <div class="card"><h3>By channel <small>last 90 days</small></h3><div class="scroll"><table><thead><tr><th>Channel</th><th class="n">Leads</th><th class="n">Applied</th><th class="n">Rate</th></tr></thead><tbody>${d.seg.channel.map(s=>`<tr><td>${s.n}</td><td class="n">${fmt(s.l)}</td><td class="n">${s.res}</td><td class="n">${pct(s.conv,1)}</td></tr>`).join('')}</tbody></table></div></div>
+ <div class="card"><h3>Events <small>registrants matched to leads</small></h3><div class="scroll"><table class="stack"><thead><tr><th>Event</th><th class="n">Registered</th><th class="n">Attended</th><th class="n">New leads</th><th class="n">Moved a stage</th></tr></thead><tbody>${ev.map(e=>`<tr><td>${e[0]}</td><td class="n">${e[1]}</td><td class="n">${Math.round(e[1]*e[2])}</td><td class="n">${Math.round(e[1]*.15)}</td><td class="n">${pct(e[2]*1.1)} vs ${pct(e[2]*.5)} no-show</td></tr>`).join('')}</tbody></table></div></div></div>`};
+
+const qcol={High:'var(--ok)',Medium:'#4a7bff',Low:'var(--warn)','Not a fit':'#8a90a6',Junk:'var(--bad)'};
+const vQuality=()=>{const c=cat(),d=derive(c);const q=d.quality,tot=Object.values(q).reduce((a,b)=>a+b,0);
+ return head('Lead quality','Grades come from income, progress, priority market and what the team wrote in their call notes. Only leads someone has called are graded.')+`
+ <div class="card"><h3>Grade mix <small>${fmt(c.leads*1.8)} called · ${pct(.42)} reached</small></h3><div class="stk">${Object.entries(q).map(([k,v])=>`<span style="width:${v/tot*100}%;background:${qcol[k]}" title="${k}"></span>`).join('')}</div><div class="legend">${Object.entries(q).map(([k,v])=>`<span><i style="background:${qcol[k]}"></i>${k} ${pct(v/tot)}</span>`).join('')}</div></div>
+ <div class="grid g3" style="margin-top:14px"><div class="card"><h3>Why leads fall short</h3><div class="hb">${d.reasons.map(s=>`<span>${s[0]}</span><span><span class="b" style="width:${s[1]/.3*100}%;background:var(--warn)"></span></span><span class="r">${pct(s[1])}</span>`).join('')}</div></div>
+ <div class="card"><h3>Good signs</h3><div class="hb">${[['Clearly interested',.18],['High intent / will pay',.07],['Working professional',.22]].map(s=>`<span>${s[0]}</span><span><span class="b" style="width:${s[1]/.3*100}%;background:var(--ok)"></span></span><span class="r">${pct(s[1])}</span>`).join('')}</div></div>
+ <div class="card"><h3>Why we couldn't reach them</h3><div class="hb">${d.unreached.map(s=>`<span>${s[0]}</span><span><span class="b" style="width:${s[1]/d.unreached[0][1]*100}%;background:#8a90a6"></span></span><span class="r">${fmt(s[1])}</span>`).join('')}</div></div></div>
+ <div class="card" style="margin-top:14px"><h3>By team member</h3><div class="scroll"><table><thead><tr><th>Team member</th><th style="min-width:200px">Grade mix</th><th class="n">High</th><th class="n">Not a fit + junk</th></tr></thead><tbody>${d.team.map(t=>{const rest=1-t.qual.reduce((a,b)=>a+b,0);const parts=[...t.qual,rest];return `<tr><td>${t.name}</td><td><div class="stk" style="height:14px">${parts.map((v,k)=>`<span style="width:${v*100}%;background:${Object.values(qcol)[k]}"></span>`).join('')}</div></td><td class="n">${pct(t.qual[0])}</td><td class="n">${pct(t.qual[3]+rest)}</td></tr>`}).join('')}</tbody></table></div></div>`};
+
+/* ---------- team ---------- */
+const vCadence=()=>{const c=cat(),d=derive(c);const P=[0,1,2,3].map(p=>{const L=d.leads.filter(l=>l.p===p);const k=c.leads/90;return{open:Math.round(L.length*k),over:Math.round(L.filter(l=>l.status.startsWith('Overdue')).length*k),never:Math.round(L.filter(l=>l.status==='Never called').length*k),called:Math.round(L.filter(l=>l.calls).length*k*.4)}});
+ const rules=[['Top income band, or applied'],['Steps 1–3 done, or direct lead'],['Priority market'],['Everyone else']];
+ return head('Cadence','Every stage has a first-call deadline and a follow-up rhythm. Priority decides who gets called first.')+`
+ <div class="verdict ${stat(c.made/c.need)}">${icon(stat(c.made/c.need))}<span>Staying on cadence for every lead needs about <b>${fmt(c.need)}</b> calls a day; the team makes <b>${fmt(c.made)}</b>. Covering P0 and P1 alone needs about ${fmt(c.need*.38)}.</span></div>
+ <div class="card"><h3>Leads by priority <small>every number opens its worklist</small></h3><div class="scroll"><table><thead><tr><th>Priority</th><th>Rule</th><th class="n">Open</th><th class="n">Overdue</th><th class="n">Never called</th><th class="n">Called this week</th></tr></thead><tbody>${P.map((r,p)=>`<tr class="click" data-wl="${p}" tabindex="0"><td><span class="pill ${p===0?'p0':p===1?'p1':''}">P${p}</span></td><td>${rules[p][0]}</td><td class="n">${fmt(r.open)}</td><td class="n bad">${fmt(r.over)}</td><td class="n">${fmt(r.never)}</td><td class="n ok">${fmt(r.called)}</td></tr>`).join('')}</tbody></table></div></div>
+ <div class="grid g2" style="margin-top:14px"><div class="card"><h3>On cadence, by stage</h3><div class="scroll"><table><thead><tr><th>Stage</th><th class="n">Open</th><th class="n">On cadence</th><th class="n">Target days</th></tr></thead><tbody>${STAGES.slice(0,8).map((s,k)=>{const rr=RNG(c.seed+k*5);return `<tr><td>${s}</td><td class="n">${fmt(c.leads*.6*Math.pow(.62,k))}</td><td class="n ${''}">${pct(between(rr,.05,.6))}</td><td class="n">${[2,3,5,4,3,3,5,14][k]}</td></tr>`}).join('')}</tbody></table></div></div>
+ <div class="card"><h3>First call within 24 hours <small>by team member</small></h3><div class="hb">${d.team.map(t=>`<span>${t.name}</span><span><span class="b" style="width:${t.sla*100}%;background:${colv[t.sla>.7?'ok':t.sla>.45?'warn':'bad']}"></span></span><span class="r">${pct(t.sla)}</span>`).join('')}</div>
+ <h3 style="margin:18px 0 8px">The rules</h3><ul class="mut" style="margin:0;padding-left:18px;font-size:14px"><li>First call within 24h of entering any stage (48h after a meeting).</li><li>Early funnel: every 2–3 days until one real conversation, then a check-in every 14 days.</li><li>Not reachable after 6 dials; callback asked → within 2 days.</li><li>Late funnel: a set interval per step and a reminder in the 24h before a meeting.</li>${state.rulesV2?'<li>Bulk imports (200+ leads from one source in a day): first call within 14 days.</li><li>3 unanswered calls in a row → try WhatsApp or email.</li>':''}</ul><a href="#rules" class="small">Edit the rules →</a></div></div>`};
+
+const vScore=()=>{const c=cat(),d=derive(c);return head('Team scorecards','Today and this week for everyone working this category. Calls come from the phone system; a conversation is 60 seconds or more.')+`
+ <div class="card"><div class="scroll"><table><thead><tr><th>Team member</th><th class="n">Leads owned</th><th class="n">Dials today</th><th class="n">Dials this week</th><th class="n">Talk time</th><th class="n">Conversations</th><th class="n">On-time first call</th><th class="n">P0 overdue</th><th class="n">Applications</th></tr></thead><tbody>${d.team.map(t=>`<tr class="click" data-member="${esc(t.name)}" tabindex="0"><td>${t.name}</td><td class="n">${fmt(t.owned)}</td><td class="n">${t.dialsT}</td><td class="n">${t.dialsW}</td><td class="n">${Math.floor(t.talk/60)}h ${t.talk%60}m</td><td class="n">${t.conv}</td><td class="n ${t.sla>.6?'ok':'warn'}">${pct(t.sla)}</td><td class="n ${t.p0>20?'bad':''}">${t.p0}</td><td class="n">${t.apps}</td></tr>`).join('')}<tr><td class="mut">${c.closer} (closing)</td><td class="n">${d.flow.slice(1,6).reduce((a,b)=>a+b,0)}</td><td class="n">31</td><td class="n">148</td><td class="n">7h 12m</td><td class="n">52</td><td class="n ok">81%</td><td class="n">3</td><td class="n">—</td></tr></tbody></table></div><p class="note">Click a person to open their workspace as they see it.</p></div>
+ <div class="grid g2" style="margin-top:14px"><div class="card"><h3>Capacity <small>calls a day</small></h3><div class="hb">${d.team.map(t=>{const need=Math.round(c.need/3);return `<span>${t.name}</span><span><span class="b" style="width:${Math.min(100,t.dialsT/need*100)}%"></span></span><span class="r">${t.dialsT}/${need}</span>`}).join('')}</div><p class="note">Bar: calls made today against what their own leads need to stay on cadence.</p></div>
+ <div class="card"><h3>Stage-wise drop <small>by owner</small></h3><div class="scroll"><table><thead><tr><th>Team member</th>${STAGES.slice(1,5).map(s=>`<th class="n">→ ${s}</th>`).join('')}</tr></thead><tbody>${d.team.map((t,k)=>{const rr=RNG(c.seed+k*71);return `<tr><td>${t.name}</td>${[0,1,2,3].map(j=>`<td class="n">${pct(c.rates[j]*between(rr,.7,1.25))}</td>`).join('')}</tr>`}).join('')}</tbody></table></div></div></div>`};
+
+const vAttention=()=>{const c=cat(),d=derive(c);const A=[['P0 leads never called',Math.round(c.overdue*.08),'bad','Highest-value leads with no call in this stage','worklist'],['Awaiting review over 3 days',Math.round(d.flow[0]*.4),'warn','Applied and complete, no decision yet','pipeline'],['Shortlisted, no meeting over 3 days',Math.round(d.flow[1]*.3),'bad','The closing team should book these','pipeline'],['Missed meeting, not rebooked',d.flow[3],'warn','Rebook within 2 days','pipeline'],['Offer sent over 14 days, not paid',Math.round(d.flow[5]*.2),'warn','Follow up on payment and aid forms','pipeline'],['Leads with no owner',Math.round(c.leads*.004),'warn','Owner blank or not on the team','worklist'],['Overdue more than 7 days',Math.round(c.overdue*.7),'bad','Old misses; consider moving to nurture','worklist']];
+ return head('Needs attention','Everything past its deadline, in one list, ranked by how much it costs to leave it.')+`<div class="list">${A.map(a=>`<a class="alert" href="#${a[4]}" style="color:inherit;text-decoration:none">${icon(a[2])}<span><b style="font-weight:600">${a[0]}</b><br><span class="small">${a[3]}</span></span><span class="num" style="font:600 22px 'Space Grotesk',sans-serif">${fmt(a[1])}</span></a>`).join('')}</div>`};
+
+const stCls=s=>s.startsWith('Overdue')||s==='Never called'?'bad':s==='Due today'?'warn':'ok';
+const vWorklist=()=>{const c=cat(),d=derive(c),f=state.wl;let L=d.leads.filter(l=>(f.p==='all'||l.p==+f.p)&&(f.s==='all'||(f.s==='overdue'?l.status.startsWith('Overdue'):f.s==='never'?l.status==='Never called':f.s==='due'?l.status==='Due today':f.s==='ok'&&stCls(l.status)==='ok'))&&(f.stg==='all'||l.stage===f.stg)&&(f.o==='all'||l.owner===f.o)&&(!f.q||l.name.toLowerCase().includes(f.q.toLowerCase())));
+ L.sort((a,b)=>a.p-b.p||(stCls(a.status)==='bad'?-1:1)-(stCls(b.status)==='bad'?-1:1)||b.ds-a.ds);const per=15,pages=Math.max(1,Math.ceil(L.length/per));f.page=Math.min(f.page,pages-1);const rows=L.slice(f.page*per,f.page*per+per);
+ const sel=(id,cur,opts)=>`<select id="${id}" aria-label="${id}">${opts.map(([v,l])=>`<option value="${esc(v)}"${String(cur)===String(v)?' selected':''}>${l}</option>`).join('')}</select>`;
+ return head('Worklist','Sorted by priority, then by how overdue. This is the same list each team member sees for their own leads.')+`<div class="card">
+ <div class="ctl"><input type="search" id="wlq" placeholder="Search leads" value="${esc(f.q)}" aria-label="Search leads">
+ ${sel('wlp',f.p,[['all','All priorities'],[0,'P0'],[1,'P1'],[2,'P2'],[3,'P3']])}${sel('wls',f.s,[['all','Any status'],['overdue','Overdue'],['due','Due today'],['never','Never called'],['ok','On track']])}${sel('wlstg',f.stg,[['all','All stages'],...STAGES.slice(0,8).map(s=>[s,s])])}${sel('wlo',f.o,[['all','All owners'],...[...c.members,c.closer].map(n=>[n,n])])}
+ <button class="btn" id="csv">Copy as CSV</button></div>
+ <div class="scroll"><table class="stack"><thead><tr><th>Priority</th><th>Lead</th><th>Stage</th><th class="n">In stage</th><th>Status</th><th>Owner</th><th>Quality</th><th>Latest note</th></tr></thead><tbody>${rows.map(l=>`<tr class="click" data-lead="${l.id}" tabindex="0"><td><span class="pill ${l.p===0?'p0':l.p===1?'p1':''}">P${l.p}</span></td><td><b style="font-weight:600">${l.name}</b><div class="small">${l.ct} · ${l.ch}</div></td><td>${l.stage}</td><td class="n">${l.ds}d</td><td class="${stCls(l.status)}">${l.status}</td><td>${l.owner}</td><td>${l.q}</td><td class="small" style="max-width:240px">${l.note||'—'}</td></tr>`).join('')||'<tr><td colspan="8" class="mut">No leads match these filters.</td></tr>'}</tbody></table></div>
+ <div class="ctl" style="margin:12px 0 0;justify-content:space-between"><span class="small">${L.length} leads · page ${f.page+1} of ${pages}</span><span><button class="btn" id="prev"${f.page?'':' disabled'}>Previous</button> <button class="btn" id="next"${f.page<pages-1?'':' disabled'}>Next</button></span></div></div>`};
+
+const vWorkspace=()=>{const c=cat(),d=derive(c);const who=state.member&&[...c.members].includes(state.member)?state.member:c.members[0];const t=d.team.find(x=>x.name===who)||d.team[0];const mine=d.leads.filter(l=>l.owner===who);const first=who.split(' ')[0];
+ const tabs=[['today','Today'],['leads','My leads'],['progress','My progress'],['quality','My lead quality'],['unreached',"Couldn't reach"],['how','How to call']];
+ let body='';
+ if(state.ws==='today')body=`<div class="grid g5">${[['Dials today',`${t.dialsT} of 80`,t.dialsT/80],['Talk time today',`${Math.floor(t.talk/5/60)}h ${Math.round(t.talk/5%60)}m`,null],['Conversations',`${Math.round(t.conv/5)} of 25`,t.conv/5/25],['Applications',`${Math.min(2,t.apps)} of 2`,Math.min(2,t.apps)/2],['Overdue',`${mine.filter(l=>l.status.startsWith('Overdue')).length*Math.round(c.leads/90/3)}`,null]].map(k=>`<div class="card kpi"><div class="l">${k[0]}</div><div class="v num">${k[1]}</div>${k[2]!=null?bar(k[2],colv[stat(k[2])]):''}</div>`).join('')}</div>
+  <div class="card" style="margin-top:14px"><h3>Your priority leads</h3><div class="scroll"><table><thead><tr><th>Priority</th><th class="n">Open</th><th class="n">Overdue</th><th class="n">Never called</th><th class="n">Called this week</th></tr></thead><tbody>${[0,1,2,3].map(p=>{const L=mine.filter(l=>l.p===p);const k=Math.round(c.leads/90/3);return `<tr><td><span class="pill ${p===0?'p0':p===1?'p1':''}">P${p}</span></td><td class="n">${L.length*k}</td><td class="n bad">${L.filter(l=>l.status.startsWith('Overdue')).length*k}</td><td class="n">${L.filter(l=>l.status==='Never called').length*k}</td><td class="n ok">${L.filter(l=>l.calls).length*k}</td></tr>`}).join('')}</tbody></table></div></div>`;
+ if(state.ws==='leads')body=`<div class="card"><div class="scroll"><table class="stack"><thead><tr><th>Priority</th><th>Lead</th><th>Stage</th><th>Calls</th><th>Status</th><th>Notes</th><th>Actions</th></tr></thead><tbody>${mine.slice(0,12).map(l=>`<tr><td><span class="pill ${l.p===0?'p0':l.p===1?'p1':''}">P${l.p}</span></td><td><b style="font-weight:600">${l.name}</b><div class="small">${l.q}</div></td><td>${l.stage}<div class="small">${l.ds}d in stage</div></td><td class="small">Last ${l.last}</td><td class="${stCls(l.status)}">${l.status}</td><td class="small" style="max-width:220px">${l.note||'—'}</td><td class="small" style="white-space:nowrap">Call · Email · CRM ↗</td></tr>`).join('')}</tbody></table></div><p class="note">Call opens the phone app, Email opens a compose window in the person's own account, CRM opens the lead record.</p></div>`;
+ if(state.ws==='progress')body=`<div class="card"><h3>Last 8 weeks <small>against daily target × weekdays</small></h3><div class="scroll"><table><thead><tr><th>Week</th><th class="n">Calls</th><th class="n">Answered</th><th class="n">Conversations</th><th class="n">Applications</th><th style="min-width:140px">Calls vs target</th></tr></thead><tbody>${Array.from({length:8},(_,k)=>{const rr=RNG(c.seed+k*3);const calls=Math.round(between(rr,200,430));return `<tr><td>Week of ${['20 Oct','27 Oct','3 Nov','10 Nov','17 Nov','24 Nov','1 Dec','8 Dec'][k]}</td><td class="n">${calls}</td><td class="n">${Math.round(calls*.42)}</td><td class="n">${Math.round(calls*.24)}</td><td class="n">${Math.round(between(rr,2,11))}</td><td>${bar(calls/400,colv[stat(calls/400)])}</td></tr>`}).join('')}</tbody></table></div></div>`;
+ if(state.ws==='quality')body=`<div class="card"><h3>Your grade mix <small>last 90 days</small></h3><div class="stk">${[...t.qual,1-t.qual.reduce((a,b)=>a+b,0)].map((v,k)=>`<span style="width:${v*100}%;background:${Object.values(qcol)[k]}"></span>`).join('')}</div><div class="legend">${Object.keys(qcol).map((k,j)=>`<span><i style="background:${qcol[k]}"></i>${k} ${pct([...t.qual,1-t.qual.reduce((a,b)=>a+b,0)][j])}</span>`).join('')}</div><h3 style="margin:16px 0 8px">Top reasons in your notes</h3><div class="hb">${d.reasons.slice(0,4).map(s=>`<span>${s[0]}</span><span><span class="b" style="width:${s[1]/.3*100}%;background:var(--warn)"></span></span><span class="r">${pct(s[1])}</span>`).join('')}</div></div>`;
+ if(state.ws==='unreached')body=`<div class="card"><div class="scroll"><table class="stack"><thead><tr><th>Lead</th><th>Why not reached</th><th>Dials</th><th>Try instead</th></tr></thead><tbody>${mine.filter(l=>l.calls&&!l.note.includes('Spoke')).slice(0,8).map((l,k)=>`<tr><td>${l.name}</td><td>${['Dead number','Calls blocked to country','Switched off','Hung up','No answer'][k%5]}</td><td class="n">${l.calls}</td><td class="small">WhatsApp · Email · CRM ↗</td></tr>`).join('')}</tbody></table></div></div>`;
+ if(state.ws==='how')body=`<div class="grid g2"><div class="card"><h3>Who to call first</h3><ul style="margin:0;padding-left:18px"><li><b>P0</b>: top income band, or applied and beyond</li><li><b>P1</b>: steps 1–3 done, or a direct lead</li><li><b>P2</b>: priority market</li><li><b>P3</b>: everyone else</li></ul></div><div class="card"><h3>How often</h3><ul style="margin:0;padding-left:18px"><li>First call within 24h of a new stage</li><li>Every 2–3 days until one real conversation, then every 14 days</li><li>6 dials with no answer → not reachable</li><li>Callback asked → within 2 days</li></ul></div></div>`;
+ return `${state.role!=='member'?`<div class="verdict warn"><span>Previewing <b>${who}'s</b> workspace exactly as they see it.</span> <select id="wsWho" aria-label="Preview member" style="margin-left:auto;min-height:36px;border-radius:6px;border:1px solid var(--line);background:var(--card)">${c.members.map(n=>`<option${n===who?' selected':''}>${n}</option>`).join('')}</select></div>`:''}<div class="ph"><div><div class="crumb">${first}'s workspace · only their own leads</div><h1>${tabs.find(x=>x[0]===state.ws)[1]}</h1></div><span class="small">Live · updated 40 s ago</span></div><div class="tabs2">${tabs.map(([k,l])=>`<button data-ws="${k}" aria-pressed="${state.ws===k}">${l}</button>`).join('')}</div>${body}`};
+
+/* ---------- pipeline & lead ---------- */
+const vPipeline=()=>{const c=cat(),d=derive(c);const N=['Awaiting review','Shortlisted, no meeting','Meeting booked','Missed meeting','Met, offer pending','Offer sent','Won (paid)','Not selected'];const O=['Lead team','Closing team','Panel','Closing team','Panel','Closing team','—','—'];const S=[3,3,7,2,3,14];
+ return head('Pipeline','From review to won. Each step has an owner and a deadline; the count past deadline is what to chase.')+`
+ <div class="flow">${d.flow.map((v,i)=>{const late=i<6?Math.round(v*[.4,.3,0,.5,.2,.2][i]):0;return `<div class="step"><div class="o">${N[i]}</div><div class="v num">${v}</div><div class="o">Owner: ${O[i]}${i<6?` · deadline ${S[i]}d`:''}</div><div class="o ${late?'bad':''}">${late?late+' past deadline':'—'}</div></div>`}).join('')}</div>
+ <div class="grid g4" style="margin-top:14px">${[['Shortlist rate',c.rates[4]],['Shortlisted → met',c.rates[5]],['Met → offer',c.rates[6]],['Offer → won',c.rates[7]]].map(k=>`<div class="card kpi"><div class="l">${k[0]}</div><div class="v num">${pct(k[1])}</div></div>`).join('')}</div>
+ <div class="card" style="margin-top:14px"><h3>Waiting longest</h3><div class="scroll"><table class="stack"><thead><tr><th>Lead</th><th>Step</th><th class="n">Days waiting</th><th>Owner</th></tr></thead><tbody>${d.leads.filter(l=>l.sIdx>=4).sort((a,b)=>b.ds-a.ds).slice(0,6).map(l=>`<tr class="click" data-lead="${l.id}" tabindex="0"><td>${l.name}</td><td>${l.stage}</td><td class="n bad">${l.ds}</td><td>${l.owner}</td></tr>`).join('')}</tbody></table></div></div>`};
+
+const vLead=()=>{const c=cat(),d=derive(c);const l=d.leads.find(x=>x.id===state.lead)||d.leads[0];const r=RNG(l.id.length*977+l.ds);const why=l.p===0?'Top income band or applied':l.p===1?'Steps 1–3 done or a direct lead':l.p===2?'Priority market':'No priority signal yet';
+ const ev=[[`${l.ds}d ago`,`Moved to ${l.stage}`,'stage'],...(l.calls?[[`${l.last}`,`Call by ${l.owner} · ${l.note.includes('Spoke')||l.note.includes('Discussed')||l.note.includes('Interested')||l.note.includes('Asked about')?'4 min 12 s, answered':'no answer'}`,'call']]:[]),...(l.note?[[l.last,`Note: ${l.note}`,'note']]:[]),...(state.intent[l.id]||[]).map(x=>['just now',`Intent update: ${x}`,'note']),[`${l.ds+3}d ago`,`Registered for "Open day: meet the team"`,'event'],[`${l.ds+6}d ago`,`Lead created from ${l.ch}`,'stage']];
+ return `<div class="crumb"><a href="#worklist">← Worklist</a> · ${esc(c.name)}</div><div class="ph"><div><h1>${l.name}</h1><p>${l.stage} · ${l.ds} days in stage · owned by ${l.owner}</p></div><span class="pill ${l.p===0?'p0':l.p===1?'p1':''}" style="font-size:14px">P${l.p}</span></div>
+ <div class="grid g3"><div class="card"><h3>Profile</h3><table><tbody>${[['Country',l.ct],['Channel',l.ch],['Income band',l.inc],['Quality',l.q],['Why this priority',why]].map(x=>`<tr><td class="mut">${x[0]}</td><td>${x[1]}</td></tr>`).join('')}</tbody></table></div>
+ <div class="card"><h3>Cadence</h3><table><tbody>${[['Status',`<span class="${stCls(l.status)}">${l.status}</span>`],['Calls in this stage',l.calls],['Last call',l.last],['Next call due',l.status.startsWith('Overdue')?'Now':l.status==='Due today'?'Today':'In 2 days'],['First call on time',r()<.5?'Yes':'No, 31 h']].map(x=>`<tr><td class="mut">${x[0]}</td><td>${x[1]}</td></tr>`).join('')}</tbody></table></div>
+ <div class="card"><h3>Update intent</h3><form id="intentF" class="list"><label class="fld">What do they want now?<select id="intentV"><option>High intent</option><option>Interested, not yet</option><option>Low intent</option><option>Not interested</option></select></label><label class="fld">Reason (at least 10 characters)<textarea id="intentR" required minlength="10" placeholder="e.g. Said they will pay after their bonus in March"></textarea></label><button class="btn pri" type="submit">Save update</button></form><p class="note">The newest update wins; nothing is ever edited or deleted.</p></div></div>
+ <div class="card" style="margin-top:14px"><h3>Timeline</h3><div class="tl">${ev.map(e=>`<div><div class="when">${e[0]} · ${e[2]}</div><div>${esc(e[1])}</div></div>`).join('')}</div></div>`};
+
+/* ---------- admin ---------- */
+const vAccess=()=>{if(!state.people){state.people=[['Leadership team','leadership@example.com','Leadership','Today'],['Marketing lead','marketing@example.com','Viewer','Yesterday'],...PEOPLE.slice(0,8).map((n,k)=>[n,n.split(' ')[0].toLowerCase()+'@example.com',k<6?'Team member':'Admissions','Today'])];state.waiting=[['Jordan Blake','jordan.blake@example.com'],['Sam Patel','sam.patel@example.com']]}
+ return `<div class="ph"><div><div class="crumb">Admin</div><h1>Access</h1><p>No one gets in without approval. People asking for access see only "Request sent for approval", never their role.</p></div></div>
+ <div class="card"><h3>Waiting for approval <small>${state.waiting.length}</small></h3>${state.waiting.length?`<div class="list">${state.waiting.map((w,k)=>`<div class="alert"><span class="dot" style="background:var(--warn)"></span><span><b style="font-weight:600">${w[0]}</b><br><span class="small">${w[1]}</span></span><span style="display:flex;gap:6px;flex-wrap:wrap"><select id="ar${k}" aria-label="Role" style="min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card)"><option>Team member</option><option>Admissions</option><option>Leadership</option><option>Viewer</option><option>Admin</option></select><button class="btn pri" data-approve="${k}">Approve</button><button class="btn" data-decline="${k}">Decline</button></span></div>`).join('')}</div>`:'<p class="mut" style="margin:0">Nobody is waiting.</p>'}</div>
+ <div class="card" style="margin-top:14px"><h3>People with access <small>${state.people.length}</small></h3><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Last sign-in</th><th></th></tr></thead><tbody>${state.people.map((p,k)=>`<tr><td>${p[0]}</td><td class="small">${p[1]}</td><td><span class="pill">${p[2]}</span></td><td>${p[3]}</td><td><button class="btn" data-remove="${k}">Remove</button></td></tr>`).join('')}</tbody></table></div>
+ <p class="note">Roles: Admin (everything) · Leadership (all numbers and names) · Admissions (pipeline, downloads) · Viewer (numbers, no names) · Team member (own workspace only).</p></div>`};
+
+const vActivity=()=>{const r=RNG(5);return `<div class="ph"><div><div class="crumb">Admin</div><h1>Activity</h1><p>Who used Gauge, how often, and what they opened or downloaded. Admin use isn't counted.</p></div><div class="seg"><button aria-pressed="false">Today</button><button aria-pressed="true">7 days</button><button aria-pressed="false">30 days</button></div></div>
+ <div class="card"><div class="scroll"><table class="stack"><thead><tr><th>Person</th><th>Role</th><th class="n">Days active</th><th class="n">Sign-ins</th><th class="n">Pages opened</th><th class="n">Downloads</th><th class="n">Notes</th><th>Most used</th><th>Last active</th></tr></thead><tbody>${PEOPLE.slice(0,10).map((n,k)=>`<tr><td>${n}</td><td>${k<7?'Team member':'Leadership'}</td><td class="n">${Math.ceil(between(r,1,7))}</td><td class="n">${Math.ceil(between(r,2,14))}</td><td class="n">${Math.ceil(between(r,10,180))}</td><td class="n">${Math.floor(between(r,0,6))}</td><td class="n">${Math.floor(between(r,0,12))}</td><td class="small">${k<7?pick(r,['My leads','Today','Couldn\'t reach']):pick(r,['Portfolio','Goal plan','Where to focus'])}</td><td class="small">${pick(r,['12 min ago','1 h ago','Yesterday','3 h ago'])}</td></tr>`).join('')}</tbody></table></div></div>`};
+
+const vViews=()=>{const c=cat();const who=state.member&&c.members.includes(state.member)?state.member:c.members[0];
+ return `<div class="ph"><div><div class="crumb">Admin</div><h1>Team views</h1><p>What each team member sees: which stages, whose leads, which sections and their daily targets.</p></div></div>
+ <div class="grid g3"><div class="card"><h3>Team member</h3><select id="vWho" aria-label="Team member" style="width:100%;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card)">${[...c.members,c.closer].map(n=>`<option${n===who?' selected':''}>${n}</option>`).join('')}</select>
+  <label class="fld" style="margin-top:12px">Sign-in email<input value="${who.split(' ')[0].toLowerCase()}@example.com"></label>
+  <h3 style="margin:16px 0 6px">Scope</h3><label class="chk"><input type="radio" name="sc" checked> Only leads they own</label><label class="chk"><input type="radio" name="sc"> Everyone in their stages</label>
+  <label class="fld" style="margin-top:12px">Pinned note<textarea>Focus on P0 first-calls before noon this week.</textarea></label></div>
+ <div class="card"><h3>Stages they see</h3>${STAGES.slice(0,8).map((s,k)=>`<label class="chk"><input type="checkbox"${(who===c.closer?k>=5:k<5)?' checked':''}> ${s}</label>`).join('')}<label class="chk"><input type="checkbox"${who===c.closer?' checked':''}> Missed meeting</label><label class="chk"><input type="checkbox"${who===c.closer?' checked':''}> Offer sent</label></div>
+ <div class="card"><h3>Sections</h3>${['Today vs targets','Priority leads','Worklist','My progress','My lead quality',"Couldn't reach",'How to call'].map(s=>`<label class="chk"><input type="checkbox" checked> ${s}</label>`).join('')}
+  <h3 style="margin:16px 0 6px">Daily targets</h3><div class="grid g3"><label class="fld">Calls<input type="number" value="80"></label><label class="fld">Conversations<input type="number" value="25"></label><label class="fld">${who===c.closer?'Meetings':'Applications'}<input type="number" value="${who===c.closer?5:2}"></label></div>
+  <div class="ctl" style="margin:14px 0 0"><button class="btn pri" id="saveView">Save</button><button class="btn" id="prevView">Preview as ${who.split(' ')[0]}</button></div></div></div>`};
+
+const vRules=()=>`<div class="ph"><div><div class="crumb">Admin</div><h1>Rules</h1><p>The business owns the rules. Changes apply everywhere at the next refresh; new rule sets can be previewed privately first.</p></div></div>
+ <div class="grid g2"><div class="card"><h3>Cadence</h3><div class="grid g2"><label class="fld">First call within (hours)<input type="number" value="24"></label><label class="fld">After a meeting (hours)<input type="number" value="48"></label><label class="fld">Early funnel follow-up (days)<input value="2–3"></label><label class="fld">Nurture check-in (days)<input type="number" value="14"></label><label class="fld">Not reachable after (dials)<input type="number" value="6"></label><label class="fld">Callback within (days)<input type="number" value="2"></label></div>
+  <h3 style="margin:16px 0 6px">Target days in stage</h3><div class="grid g4">${STAGES.slice(0,8).map((s,k)=>`<label class="fld">${s}<input type="number" value="${[2,3,5,4,3,3,5,14][k]}"></label>`).join('')}</div></div>
+ <div class="card"><h3>Priority</h3><label class="fld">P0 income bands<input value="$50–100k, $100–200k, Over $200k"></label><label class="fld" style="margin-top:10px">Priority markets (P2)<input value="United States, Canada, United Kingdom, Germany, UAE, Saudi Arabia, India"></label>
+  <h3 style="margin:16px 0 6px">Bulk imports</h3><label class="fld">Count as bulk when one source sends this many leads in a day<input type="number" value="200"></label>
+  <h3 style="margin:16px 0 6px">Rule set</h3><label class="switch"><input type="checkbox" id="v2"${state.rulesV2?' checked':''} style="width:20px;height:20px"> New rules (P3 nurture, bulk imports, unanswered nudge)</label><p class="note">Untick to roll back instantly. Nothing is deleted either way.</p>
+  <div class="ctl" style="margin:12px 0 0"><button class="btn pri" id="saveRules">Save rules</button><button class="btn" id="prevRules">Preview them (only you)</button></div></div></div>`;
+
+const vData=()=>{const used=108;return `<div class="ph"><div><div class="crumb">Admin</div><h1>Data and sync</h1><p>Three systems feed Gauge every hour. Internal and test leads are removed on every sync.</p></div><button class="btn pri" id="syncNow">Sync now</button></div>
+ <div class="grid g3">${[['CRM','Leads, stages, owners, notes','2,337 rows',12],['Phone system','Dials, talk time, answered','159 calls',12],['Application platform','Reviews, meetings, offers, paid','1,095 records',13]].map(s=>`<div class="card"><h3>${s[0]} <span class="pill ok">Connected</span></h3><p class="small" style="margin:0">${s[1]}</p><p style="margin:10px 0 0" class="num">Last sync <b>${s[3]} min ago</b> · ${s[2]}</p><div class="small" id="sync-${s[0].replace(/\W/g,'')}">Next run at :37 past the hour</div></div>`).join('')}</div>
+ <div class="grid g2" style="margin-top:14px"><div class="card"><h3>Storage <small>free-tier quota</small></h3><div class="meter"><i style="width:${used/5}%"></i><b style="left:70%"></b><b style="left:80%"></b></div><p class="num" style="margin:8px 0 0"><b>${used} MB</b> of 500 MB</p><p class="note">Warning at 70%. At 80% the second category's sync pauses on its own and resumes below it. Nothing is deleted.</p>
+  <h3 style="margin:16px 0 6px">History catch-up</h3><div class="pbar"><i style="width:100%;background:var(--ok)"></i></div><p class="small" style="margin:0">Backfilled from 1 Aug in 30-day chunks · complete</p></div>
+ <div class="card"><h3>Uploads</h3><div class="list">${[['Applicant list (CSV)','Backup for the application platform API','Uploaded 2 days ago'],['Deal tracker feedback (CSV)','Matched to leads by email','Not uploaded yet']].map(u=>`<div class="alert"><span class="dot" style="background:var(--co)"></span><span><b style="font-weight:600">${u[0]}</b><br><span class="small">${u[1]} · ${u[2]}</span></span><button class="btn" data-up>Upload</button></div>`).join('')}</div>
+  <h3 style="margin:16px 0 6px">Test leads removed on every sync</h3><div class="list" id="tests">${state.tests.map((t,k)=>`<div class="ctl" style="margin:0;justify-content:space-between"><span class="small">${esc(t)}</span><button class="btn" data-untest="${k}">Remove</button></div>`).join('')}</div><form id="testF" class="ctl" style="margin:8px 0 0"><input type="search" id="testIn" placeholder="add an email" aria-label="Add test email" style="flex:1"><button class="btn" type="submit">Add</button></form></div></div>`};
+
+/* ---------- routing ---------- */
+const R={portfolio:['Portfolio','All categories',vPortfolio,['admin','lead']],
+overview:['Overview','Category',vOverview,['admin','lead']],plan:['Goal plan','Category',vPlan,['admin','lead']],focus:['Where to focus','Category',vFocus,['admin','lead']],working:["What's working",'Category',vWorking,['admin','lead']],quality:['Lead quality','Category',vQuality,['admin','lead']],
+cadence:['Cadence','Team',vCadence,['admin','lead']],scorecards:['Scorecards','Team',vScore,['admin','lead']],attention:['Needs attention','Team',vAttention,['admin','lead']],worklist:['Worklist','Team',vWorklist,['admin','lead']],workspace:['Team member view','Team',vWorkspace,['admin','lead','member']],
+pipeline:['Pipeline','Pipeline',vPipeline,['admin','lead']],lead:['Lead page','Pipeline',vLead,['admin','lead']],
+access:['Access','Admin',vAccess,['admin']],activity:['Activity','Admin',vActivity,['admin']],views:['Team views','Admin',vViews,['admin']],rules:['Rules','Admin',vRules,['admin']],data:['Data and sync','Admin',vData,['admin']]};
+const allowed=k=>R[k]&&R[k][3].includes(state.role);
+const drawSide=()=>{const groups={};Object.entries(R).forEach(([k,v])=>{if(!allowed(k))return;(groups[v[1]]=groups[v[1]]||[]).push([k,v[0]])});
+ $('#side').innerHTML=(state.role==='member'?`<div class="g">${esc(cat().members[0].split(' ')[0])}'s workspace</div>`+[['today','Today'],['leads','My leads'],['progress','My progress'],['quality','My lead quality'],['unreached',"Couldn't reach"],['how','How to call']].map(([k,l])=>`<a href="#workspace" data-wsl="${k}" class="${state.ws===k?'on':''}">${l}</a>`).join(''):Object.entries(groups).map(([g,items])=>`<div class="g">${g}</div>`+items.map(([k,l])=>`<a href="#${k}" class="${state.route===k?'on':''}">${l}${k==='attention'?`<span class="cnt">${Math.round(cat().overdue*.08)}</span>`:k==='access'&&state.waiting&&state.waiting.length?`<span class="cnt">${state.waiting.length}</span>`:k==='access'&&!state.waiting?'<span class="cnt">2</span>':''}</a>`).join('')).join(''))+`<div class="foot">Synced hourly · last 12 min ago<br>Sample data. Production runs two categories; this demo shows how the same tool reads a portfolio of 100.</div>`};
+const render=()=>{let k=(location.hash||'').slice(1)||(state.role==='member'?'workspace':'portfolio');if(!allowed(k)){k=state.role==='member'?'workspace':'portfolio'}state.route=k;
+ if(state.role==='member')state.member=cat().members[0];
+ $('#view').innerHTML=R[k][2]();drawSide();document.title=`${R[k][0]} · Gauge demo`;$('#side').classList.remove('open');$('#scrim').classList.remove('open');};
+const go=k=>{if(location.hash==='#'+k)render();else location.hash=k};
+window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+
+/* ---------- top controls ---------- */
+const cs=$('#catSel');cs.innerHTML=`<option value="-1">All categories (portfolio)</option>`+REG.map(rg=>`<optgroup label="${rg}">${cats.filter(c=>c.reg===rg).map(c=>`<option value="${c.i}">${esc(c.fam)} · ${rg}</option>`).join('')}</optgroup>`).join('');
+const setCat=i=>{state.cat=i;cs.value=i;state.wl.page=0;try{localStorage.setItem('gd-cat',i)}catch(e){}};
+cs.addEventListener('change',()=>{setCat(+cs.value);if(state.cat<0&&state.role!=='member')go('portfolio');else if(state.route==='portfolio'||state.route==='lead')go('overview');else render()});
+$('#roleSel').addEventListener('change',e=>{state.role=e.target.value;if(state.role==='member'&&state.cat<0)setCat(cats[0].i);toast(`Now viewing as ${e.target.selectedOptions[0].text}`);go(state.role==='member'?'workspace':state.role==='lead'&&state.route&&!allowed(state.route)?'portfolio':state.route||'portfolio')});
+$('#menuBtn').addEventListener('click',()=>{$('#side').classList.toggle('open');$('#scrim').classList.toggle('open')});
+$('#scrim').addEventListener('click',()=>{$('#side').classList.remove('open');$('#scrim').classList.remove('open')});
+
+/* ---------- delegated events ---------- */
+const view=$('#view');
+document.addEventListener('click',e=>{const t=e.target.closest('[data-cat],[data-sort],[data-pfst],[data-focus],[data-ws],[data-wsl],[data-wl],[data-lead],[data-member],[data-approve],[data-decline],[data-remove],[data-untest],[data-up],#csv,#prev,#next,#pfprev,#pfnext,#saveView,#prevView,#saveRules,#prevRules,#syncNow');if(!t)return;const ds=t.dataset;
+ if(ds.cat!=null){setCat(+ds.cat);go('overview');return}
+ if(ds.sort){state.pf.page=0;state.pf.dir=state.pf.sort===ds.sort?-state.pf.dir:1;state.pf.sort=ds.sort;render();return}
+ if(ds.pfst){state.pf.st=ds.pfst;state.pf.page=0;render();return}
+ if(ds.focus){state.focus=ds.focus;render();return}
+ if(ds.ws){state.ws=ds.ws;render();return}
+ if(ds.wsl){e.preventDefault();state.ws=ds.wsl;go('workspace');return}
+ if(ds.wl!=null){state.wl={...state.wl,p:ds.wl,s:'all',page:0};go('worklist');return}
+ if(ds.lead){state.lead=ds.lead;go('lead');return}
+ if(ds.member){state.member=ds.member;state.ws='today';go('workspace');return}
+ if(ds.approve!=null){const w=state.waiting.splice(+ds.approve,1)[0];const role=$('#ar'+ds.approve).value;state.people.unshift([w[0],w[1],role,'Not yet']);toast(`${w[0]} approved as ${role}`);render();return}
+ if(ds.decline!=null){const w=state.waiting.splice(+ds.decline,1)[0];toast(`${w[0]} declined; they can't sign in`);render();return}
+ if(ds.remove!=null){const p=state.people.splice(+ds.remove,1)[0];toast(`${p[0]} no longer has access`);render();return}
+ if(ds.untest!=null){state.tests.splice(+ds.untest,1);render();return}
+ if(ds.up!=null){toast('Uploads are switched off in the demo');return}
+ if(t.id==='pfprev'){state.pf.page--;render();return}if(t.id==='pfnext'){state.pf.page++;render();return}
+ if(t.id==='prev'){state.wl.page--;render();return}if(t.id==='next'){state.wl.page++;render();return}
+ if(t.id==='csv'){const d=derive(cat());const csv=['Priority,Name,Stage,Days in stage,Status,Owner,Quality',...d.leads.map(l=>[`P${l.p}`,l.name,l.stage,l.ds,l.status,l.owner,l.q].join(','))].join('\n');try{navigator.clipboard.writeText(csv).then(()=>toast(`Copied ${d.leads.length} rows as CSV`),()=>toast('Copy was blocked by the browser'))}catch(err){toast('Copy was blocked by the browser')}return}
+ if(t.id==='saveView'){toast('View saved');return}if(t.id==='prevView'){state.member=$('#vWho').value;state.ws='today';go('workspace');return}
+ if(t.id==='saveRules'){state.rulesV2=$('#v2').checked;toast('Rules saved; every page uses them from the next refresh');return}
+ if(t.id==='prevRules'){toast('Previewing the new rules in your browser only');return}
+ if(t.id==='syncNow'){t.disabled=true;t.textContent='Syncing…';setTimeout(()=>{t.disabled=false;t.textContent='Sync now';toast('Sync finished: CRM 214, phone 37, applications 12 new rows')},1600);return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr.click')){e.target.click()}});
+document.addEventListener('input',e=>{const id=e.target.id;
+ if(id==='pfq'){state.pf.q=e.target.value;state.pf.page=0;const pos=e.target.selectionStart;render();const n=$('#pfq');n.focus();n.setSelectionRange(pos,pos)}
+ if(id==='wlq'){state.wl.q=e.target.value;state.wl.page=0;const pos=e.target.selectionStart;render();const n=$('#wlq');n.focus();n.setSelectionRange(pos,pos)}
+ if(id==='goalIn'){const v=Math.max(1,Math.min(999,+e.target.value||1));state.goalOverride[cat().id]=v;delete cache[cat().id];render();const n=$('#goalIn');n.focus()}});
+document.addEventListener('change',e=>{const id=e.target.id;const m={wlp:'p',wls:'s',wlstg:'stg',wlo:'o'};
+ if(m[id]){state.wl[m[id]]=e.target.value;state.wl.page=0;render()}
+ if(id==='pfreg'){state.pf.reg=e.target.value;state.pf.page=0;render()}
+ if(id==='wsWho'||id==='vWho'){state.member=e.target.value;render()}});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='intentF'){const r=$('#intentR').value.trim();if(r.length<10){toast('Please give a reason of at least 10 characters');return}const l=state.lead||derive(cat()).leads[0].id;(state.intent[l]=state.intent[l]||[]).unshift(`${$('#intentV').value}: ${r}`);toast('Intent saved to the timeline');render()}
+ if(e.target.id==='testF'){const v=$('#testIn').value.trim();if(v){state.tests.push(v);render()}}});
+
+try{const sc=+localStorage.getItem('gd-cat');if(localStorage.getItem('gd-cat')!==null&&cats[sc])setCat(sc);else setCat(-1)}catch(e){setCat(-1)}
+render();
+}
+</script>
+</body>
+</html>
